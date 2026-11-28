@@ -151,6 +151,66 @@ penpot-mcp: $(PENPOT_ENV) ## Register Penpot's MCP server in Claude Code and Cod
 	echo "Registered 'penpot' in Claude Code (this project) and Codex."; \
 	echo "Start a new agent session to load it."
 
+# Penpot keeps its data in two Docker volumes: the database (files, pages, tokens,
+# your account) and the assets folder (uploaded images and fonts). A backup needs
+# both. Each backup is one folder in penpot/backups/, which git ignores because the
+# database holds your account data.
+PENPOT_BACKUPS := penpot/backups
+
+# The files are written to a ".partial" folder first, so a failed run never looks
+# like a complete backup.
+.PHONY: penpot-backup
+penpot-backup: $(PENPOT_ENV) ## Save all Penpot data to penpot/backups/
+	@set -eu; \
+	if ! $(PENPOT_COMPOSE) exec -T penpot-postgres pg_isready -U penpot >/dev/null 2>&1; then \
+		echo "error: Penpot is not running. Run 'make penpot-up' first." >&2; \
+		exit 1; \
+	fi; \
+	dir="$(PENPOT_BACKUPS)/$$(date +%Y-%m-%d_%H%M%S)"; \
+	mkdir -p "$$dir.partial"; \
+	chmod 700 "$(PENPOT_BACKUPS)"; \
+	$(PENPOT_COMPOSE) exec -T penpot-postgres pg_dump -U penpot -Fc penpot > "$$dir.partial/db.dump"; \
+	$(PENPOT_COMPOSE) --progress quiet run --rm --no-deps -T --entrypoint tar penpot-backend \
+		-czf - -C /opt/data assets > "$$dir.partial/assets.tar.gz"; \
+	sed -n 's/^PENPOT_VERSION=//p' $(PENPOT_ENV) > "$$dir.partial/penpot-version.txt"; \
+	mv "$$dir.partial" "$$dir"; \
+	echo "saved $$dir ($$(du -sh "$$dir" | cut -f1))"
+
+# This deletes the current Penpot data first, so it asks before it starts. Pass
+# YES=1 to skip the question. It also works on a machine with no Penpot data at
+# all: it starts the database, loads the backup, then starts the other services.
+.PHONY: penpot-restore
+penpot-restore: $(PENPOT_ENV) ## Replace all Penpot data with a backup (make penpot-restore BACKUP=penpot/backups/<name>)
+	@set -eu; \
+	b="$(BACKUP)"; \
+	if [ -z "$$b" ] || [ ! -f "$$b/db.dump" ] || [ ! -f "$$b/assets.tar.gz" ]; then \
+		echo "usage: make penpot-restore BACKUP=$(PENPOT_BACKUPS)/<name>" >&2; \
+		echo "backups in $(PENPOT_BACKUPS):" >&2; \
+		ls -1 "$(PENPOT_BACKUPS)" 2>/dev/null >&2 || echo "  (none)" >&2; \
+		exit 1; \
+	fi; \
+	saved=$$(cat "$$b/penpot-version.txt" 2>/dev/null || true); \
+	now=$$(sed -n 's/^PENPOT_VERSION=//p' $(PENPOT_ENV)); \
+	if [ -n "$$saved" ] && [ "$$saved" != "$$now" ]; then \
+		echo "warning: the backup is from Penpot $$saved, and $(PENPOT_ENV) sets $$now." >&2; \
+		echo "         A newer Penpot can load an older backup. An older Penpot cannot load a newer one." >&2; \
+	fi; \
+	if [ "$(YES)" != "1" ]; then \
+		printf 'This deletes the current Penpot data and loads %s.\nType "yes" to continue: ' "$$b"; \
+		read answer; \
+		if [ "$$answer" != "yes" ]; then echo "stopped: nothing was changed"; exit 1; fi; \
+	fi; \
+	$(PENPOT_COMPOSE) up -d --wait penpot-postgres; \
+	$(PENPOT_COMPOSE) stop penpot-frontend penpot-backend penpot-exporter penpot-mcp penpot-admin-console >/dev/null 2>&1 || true; \
+	$(PENPOT_COMPOSE) exec -T penpot-postgres dropdb -U penpot --if-exists --force penpot; \
+	$(PENPOT_COMPOSE) exec -T penpot-postgres createdb -U penpot penpot; \
+	$(PENPOT_COMPOSE) exec -T penpot-postgres pg_restore -U penpot -d penpot --no-owner --exit-on-error < "$$b/db.dump"; \
+	$(PENPOT_COMPOSE) --progress quiet run --rm --no-deps -T --user 0 --entrypoint sh penpot-backend \
+		-c 'find /opt/data/assets -mindepth 1 -delete && tar -xzf - -C /opt/data' < "$$b/assets.tar.gz"; \
+	$(PENPOT_COMPOSE) up -d; \
+	echo "restored $$b"; \
+	echo "Open $(PENPOT_URL) and log in again."
+
 # ---------------------------------------------------------------------------
 # Cleanup
 

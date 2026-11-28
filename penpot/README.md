@@ -16,6 +16,8 @@ Run these from the repository root.
 | `make penpot-down` | Stops Penpot. The designs stay in Docker volumes.               |
 | `make penpot-logs` | Follows the logs.                                               |
 | `make penpot-mcp`  | Registers the MCP server in Claude Code and Codex.              |
+| `make penpot-backup` | Saves all Penpot data to `penpot/backups/`.                   |
+| `make penpot-restore BACKUP=penpot/backups/<name>` | Replaces all Penpot data with a backup. |
 
 ## First setup
 
@@ -69,11 +71,66 @@ listens on `127.0.0.1` only, which means other machines cannot use the key.
 - **The tools exist but every call fails.** No tab is connected. Follow "Each time an agent
   works on the design".
 
-## Back up
+## Back up and restore
+
+Penpot keeps its data in two Docker volumes:
+
+- `penpot_penpot_postgres_v15`: the database. It holds the design files, pages, components,
+  tokens, and your account.
+- `penpot_penpot_assets`: the uploaded images and fonts.
+
+`docker compose down -v` deletes both volumes, so do not add `-v`.
+
+### Save a backup
+
+```sh
+make penpot-backup
+```
+
+Penpot must be running. The command creates one folder per backup, named by date and time:
+
+```
+penpot/backups/2026-11-28_134804/
+  db.dump              the database (pg_dump, custom format)
+  assets.tar.gz        the uploaded images and fonts
+  penpot-version.txt   the Penpot version that made the backup
+```
+
+Git ignores `penpot/backups/`. Do not commit a backup: the database holds your account email,
+your password hash, and your access keys.
+
+The backups are on the same disk as the project. To survive a disk failure, copy the folder
+to another disk or to cloud storage.
+
+### Load a backup
+
+```sh
+make penpot-restore BACKUP=penpot/backups/2026-11-28_134804
+```
+
+This deletes the current Penpot data and loads the backup. It asks you to type `yes` first.
+Add `YES=1` to skip the question.
+
+It also works when no Penpot data exists, for example on a new machine or after someone
+deleted the containers and the volumes. You need this repository, Docker, and the backup
+folder. The command starts the database, loads the backup, and starts the other services.
+
+After a restore:
+
+1. Open <http://localhost:9001> and log in with the same email and password as before.
+2. If the agent reports an authentication error, create a new MCP key (see "First setup",
+   steps 3 to 5). This can happen when `penpot/.env` was created again, because a new
+   `PENPOT_SECRET_KEY` makes the old logins and keys invalid.
+3. Open the design file and click **File → MCP Server → Connect** again.
+
+Load a backup with the Penpot version that made it, or a newer one. An older Penpot cannot
+read the database of a newer one.
+
+### A second copy: the `.penpot` file
 
 In Penpot, select the file on the dashboard and choose **Export**. Save the `.penpot` file in
-`design/`. The live data is in the Docker volumes `penpot_penpot_postgres_v15` and
-`penpot_penpot_assets`. `docker compose down -v` deletes them, so do not add `-v`.
+`design/`. This file holds one design file only, without your account, and any Penpot
+installation can import it. Keep it as a second copy next to the backups.
 
 ## Upgrade
 
