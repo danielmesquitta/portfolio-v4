@@ -1,3 +1,4 @@
 /target
+/penpot/.env
 /node_modules
 /.agents/skills/*/evals/

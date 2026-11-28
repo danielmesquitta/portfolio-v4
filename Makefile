@@ -103,6 +103,55 @@ update-tw-animate: ## Update style/tw-animate.css (pin with TW_ANIMATE_VERSION=1
 	echo "tw-animate-css: $${old:-none} -> $$version ($(TW_ANIMATE_FILE))"
 
 # ---------------------------------------------------------------------------
+# Design (Penpot)
+
+# Penpot is the design tool. It runs in Docker and keeps its data in Docker
+# volumes, so `penpot-down` does not delete any design. See penpot/README.md.
+PENPOT_ENV := penpot/.env
+PENPOT_URL := http://localhost:9001
+PENPOT_COMPOSE := docker compose --env-file $(PENPOT_ENV) -p penpot -f penpot/docker-compose.yaml
+
+# First run: create penpot/.env from the example, with a random secret key.
+$(PENPOT_ENV):
+	@cp penpot/.env.example $@
+	@chmod 600 $@
+	@sed -i "s/^PENPOT_SECRET_KEY=$$/PENPOT_SECRET_KEY=$$(openssl rand -hex 32)/" $@
+	@echo "created $@"
+
+.PHONY: penpot-up
+penpot-up: $(PENPOT_ENV) ## Start Penpot at http://localhost:9001
+	$(PENPOT_COMPOSE) up -d
+	@echo "Penpot: $(PENPOT_URL) (the first start takes about a minute)"
+
+.PHONY: penpot-down
+penpot-down: $(PENPOT_ENV) ## Stop Penpot (the designs stay in Docker volumes)
+	$(PENPOT_COMPOSE) down
+
+.PHONY: penpot-logs
+penpot-logs: $(PENPOT_ENV) ## Follow the Penpot logs
+	$(PENPOT_COMPOSE) logs -f --tail 100
+
+# MCP (Model Context Protocol) lets an agent call tools on another program. This
+# target adds Penpot's MCP server to Claude Code (for this project only) and to
+# Codex (for all projects). The output is hidden because the URL contains the key.
+# Run it again when the key changes.
+.PHONY: penpot-mcp
+penpot-mcp: $(PENPOT_ENV) ## Register Penpot's MCP server in Claude Code and Codex
+	@set -eu; \
+	key=$$(sed -n 's/^PENPOT_MCP_KEY=//p' $(PENPOT_ENV)); \
+	if [ -z "$$key" ]; then \
+		echo "error: PENPOT_MCP_KEY is empty in $(PENPOT_ENV). See penpot/README.md." >&2; \
+		exit 1; \
+	fi; \
+	url="$(PENPOT_URL)/mcp/stream?userToken=$$key"; \
+	claude mcp remove --scope local penpot >/dev/null 2>&1 || true; \
+	claude mcp add --transport http --scope local penpot "$$url" >/dev/null; \
+	codex mcp remove penpot >/dev/null 2>&1 || true; \
+	codex mcp add penpot --url "$$url" >/dev/null; \
+	echo "Registered 'penpot' in Claude Code (this project) and Codex."; \
+	echo "Start a new agent session to load it."
+
+# ---------------------------------------------------------------------------
 # Cleanup
 
 .PHONY: clean
