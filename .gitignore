@@ -3,4 +3,7 @@
 /penpot/backups/*
 !/penpot/backups/.gitkeep
 /node_modules
+/e2e/node_modules
+/e2e/test-results
+/e2e/playwright-report
 /.agents/skills/*/evals/

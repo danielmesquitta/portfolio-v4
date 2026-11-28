@@ -63,6 +63,18 @@ lint: ## Run clippy on both builds and treat warnings as errors
 .PHONY: check
 check: fmt-check lint test ## Run every check: formatting, clippy, and tests
 
+# Browser tests with Playwright, in e2e/. They need Node, which the site build
+# does not. Run `make e2e-setup` once, then `make e2e`.
+.PHONY: e2e-setup
+e2e-setup: ## Install Playwright and its Chromium for the browser tests
+	cd e2e && npm ci && npx playwright install chromium
+
+# cargo-leptos builds the site, starts the server, runs `end2end-cmd` from
+# Cargo.toml in e2e/, and stops the server.
+.PHONY: e2e
+e2e: ## Run the browser tests against a fresh build
+	cargo leptos end-to-end
+
 # ---------------------------------------------------------------------------
 # Rust/UI components
 
@@ -101,6 +113,31 @@ update-tw-animate: ## Update style/tw-animate.css (pin with TW_ANIMATE_VERSION=1
 	} > "$$tmp/tw-animate.css"; \
 	mv "$$tmp/tw-animate.css" "$(TW_ANIMATE_FILE)"; \
 	echo "tw-animate-css: $${old:-none} -> $$version ($(TW_ANIMATE_FILE))"
+
+# The site serves its own font files, so a visit sends no request to a font
+# service. This target downloads the latin subset (English, Portuguese, and
+# Spanish) of each font from Fontsource into public/fonts/.
+# Pin a release with FONTSOURCE_VERSION, for example FONTSOURCE_VERSION=5.2.5.
+FONTSOURCE_VERSION ?= latest
+FONT_FILES := \
+	barlow-condensed:latin-700-normal \
+	barlow:latin-400-normal \
+	barlow:latin-500-normal \
+	barlow:latin-600-normal \
+	jetbrains-mono:latin-400-normal \
+	jetbrains-mono:latin-500-normal
+
+.PHONY: update-fonts
+update-fonts: ## Download the font files into public/fonts/
+	@set -eu; \
+	mkdir -p public/fonts; \
+	for entry in $(FONT_FILES); do \
+		family=$${entry%%:*}; \
+		style=$${entry#*:}; \
+		out="public/fonts/$$family-$$style.woff2"; \
+		curl -fsSL "https://cdn.jsdelivr.net/fontsource/fonts/$$family@$(FONTSOURCE_VERSION)/$$style.woff2" -o "$$out"; \
+		echo "saved $$out"; \
+	done
 
 # ---------------------------------------------------------------------------
 # Design (Penpot)

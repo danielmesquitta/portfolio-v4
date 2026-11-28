@@ -1,0 +1,90 @@
+//! Contact and the footer.
+
+use leptos::prelude::*;
+
+use crate::components::site::button::{ButtonSize, ButtonVariant, button_class};
+use crate::components::site::layout::Section;
+use crate::components::site::nav::LangSwitch;
+use crate::data::{BUILD_YEAR, GITHUB_URL, LINKEDIN_URL, MAILTO, RESUME_URL};
+use crate::i18n::{t, use_i18n};
+
+#[component]
+pub(crate) fn Contact() -> impl IntoView {
+    let i18n = use_i18n();
+    let line = |extra: &str| button_class(ButtonVariant::Line, ButtonSize::Pill, extra);
+
+    view! {
+        <Section id="contact" labelledby="contact-heading" class="gap-8 lg:gap-12">
+            // The translation has a line break for phones. Desktop shows one line.
+            <h2 id="contact-heading" class="type-hero max-lg:whitespace-pre-line">
+                {t!(i18n, contact.heading)}
+            </h2>
+            <div class="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
+                <p class="type-lead text-muted-foreground lg:max-w-[560px]">{t!(i18n, contact.text)}</p>
+                <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
+                    <a
+                        href=MAILTO
+                        class=button_class(ButtonVariant::Default, ButtonSize::Pill, "w-full lg:w-auto")
+                    >
+                        {t!(i18n, contact.email)}
+                    </a>
+                    <div class="flex gap-2 lg:gap-3">
+                        <a
+                            href=LINKEDIN_URL
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class=line("flex-1 px-3 lg:flex-none lg:px-6")
+                        >
+                            "LinkedIn"
+                        </a>
+                        <a
+                            href=GITHUB_URL
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class=line("flex-1 px-3 lg:flex-none lg:px-6")
+                        >
+                            "GitHub"
+                        </a>
+                        <a
+                            href=RESUME_URL
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class=line("flex-1 px-3 lg:flex-none lg:px-6")
+                        >
+                            {t!(i18n, hero.resume)}
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </Section>
+    }
+}
+
+/// The footer: a rule, the name as a full-width wordmark, and a line of links.
+#[component]
+pub(crate) fn Footer() -> impl IntoView {
+    let i18n = use_i18n();
+
+    view! {
+        <footer class="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-5 py-10 lg:gap-10 lg:px-20">
+            <hr class="border-t" />
+            <p aria-hidden="true" class="type-wordmark lg:whitespace-nowrap">"Daniel Mesquita"</p>
+            <div class="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+                <div class="order-first flex items-center gap-6 type-label lg:order-last">
+                    <a href=GITHUB_URL target="_blank" rel="noopener noreferrer">
+                        "GitHub"
+                    </a>
+                    <a href=LINKEDIN_URL target="_blank" rel="noopener noreferrer">
+                        "LinkedIn"
+                    </a>
+                    <LangSwitch class="gap-6" />
+                </div>
+                // On desktop these two lines join the row; on a phone they stack.
+                <div class="flex flex-col gap-1 type-small text-muted-foreground lg:contents">
+                    <p>{t!(i18n, footer.copyright, year = BUILD_YEAR)}</p>
+                    <p>{t!(i18n, footer.built_with)}</p>
+                </div>
+            </div>
+        </footer>
+    }
+}
