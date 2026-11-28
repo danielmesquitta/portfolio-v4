@@ -3,6 +3,12 @@ name = "portfolio-v4"
 version = "0.1.0"
 edition = "2024"
 
+# One crate, two builds. cargo-leptos compiles the binary (src/main.rs) with the
+# "ssr" feature for the server, and the library (src/lib.rs) with the "hydrate"
+# feature to WebAssembly for the browser.
+[lib]
+crate-type = ["cdylib", "rlib"] # cdylib: the WASM file. rlib: lets main.rs use the library.
+
 # BeautifulRust drop-in lints
 #
 # Paste this into your Cargo.toml (or replace [lints] with [workspace.lints] in a
@@ -78,3 +84,64 @@ module_inception = "allow"        # a leaf module named after its main item is f
 enum_glob_use = "allow"           # use Enum::* inside a function that matches on it
 
 [dependencies]
+leptos = "0.8.23"
+leptos_router = "0.8.17"
+leptos_meta = "0.8.7"
+
+# Rust/UI (https://leptos.rust-ui.com): helpers that the copied components use.
+# `ui add` adds more crates, such as `icons`, when a component needs them.
+leptos_ui = "0.3.22"
+tw_merge = { version = "0.1.22", features = ["variant"] }
+
+# Server only.
+leptos_axum = { version = "0.8.10", optional = true }
+axum = { version = "0.8.9", optional = true }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"], optional = true }
+
+# Browser only.
+console_error_panic_hook = { version = "0.1.7", optional = true }
+wasm-bindgen = { version = "0.2", optional = true }
+
+[features]
+# Browser build: attach event handlers to the HTML that the server rendered.
+hydrate = ["leptos/hydrate", "dep:console_error_panic_hook", "dep:wasm-bindgen"]
+# Server build: render pages to HTML and serve them with Axum.
+ssr = [
+    "dep:axum",
+    "dep:tokio",
+    "dep:leptos_axum",
+    "leptos/ssr",
+    "leptos_meta/ssr",
+    "leptos_router/ssr",
+]
+
+# Release profile for the WASM file. It optimizes for size, because the browser
+# must download the file before the page becomes interactive.
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+
+# Settings for cargo-leptos. Full list: https://github.com/leptos-rs/cargo-leptos
+[package.metadata.leptos]
+# Base name of the JS, WASM, and CSS files in <site-root>/<site-pkg-dir>.
+output-name = "portfolio-v4"
+# cargo-leptos writes the whole site here. It erases this folder on each rebuild.
+site-root = "target/site"
+site-pkg-dir = "pkg"
+# Tailwind CSS entry file. The Rust/UI CLI (`ui`) also reads this key.
+tailwind-input-file = "style/tailwind.css"
+# cargo-leptos copies these files to the site root as they are.
+assets-dir = "public"
+site-addr = "127.0.0.1:3000"
+# Port of the websocket that reloads the browser during `cargo leptos watch`.
+reload-port = 3001
+# Browserslist query that decides which CSS features need fallbacks.
+browserquery = "defaults"
+bin-features = ["ssr"]
+bin-default-features = false
+lib-features = ["hydrate"]
+lib-default-features = false
+lib-profile-release = "wasm-release"

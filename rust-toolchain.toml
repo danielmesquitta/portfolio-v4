@@ -1,0 +1,4 @@
+[toolchain]
+channel = "stable"
+# The browser build compiles to WebAssembly.
+targets = ["wasm32-unknown-unknown"]
