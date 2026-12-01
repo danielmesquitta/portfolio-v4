@@ -611,6 +611,9 @@ async fn the_ask_ai_button_stays_in_view_and_opens_the_panel(#[case] device: Dev
     button.click(None).await?;
     let panel = page.get_by_role(AriaRole::Dialog, Some(named("Ask about my work")));
     expect(panel.clone()).to_be_visible().await?;
+    // Desktop: a 520 px panel at the right. Phone: the full width.
+    let width = if device.is_phone() { "390px" } else { "520px" };
+    expect(panel.clone()).to_have_css("width", width).await?;
     page.keyboard().press("Escape", None).await?;
     expect(panel).to_be_hidden().await?;
     expect(button).to_be_visible().await?;

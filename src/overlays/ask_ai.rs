@@ -1,7 +1,7 @@
 //! Ask AI: a chat panel and the desktop button that opens it. The panel slides
-//! in from the right on desktop and covers the screen on a phone. The button
-//! stays at the bottom right of a desktop window. A phone has its Ask AI
-//! button in the navigation pill (`NavPill`).
+//! in from the right on desktop, 520 px wide, and covers the screen on a phone.
+//! The button stays at the bottom right of a desktop window. A phone has its
+//! Ask AI button in the navigation pill (`NavPill`).
 
 use futures::StreamExt;
 use leptos::ev;
@@ -117,7 +117,7 @@ fn Conversation(
                         view! {
                             <li class=format!("msg-in flex {row}")>
                                 <p class=format!(
-                                    "max-w-[300px] rounded-xl px-4 py-3 type-small whitespace-pre-wrap break-words {bubble}"
+                                    "max-w-[85%] rounded-xl px-4 py-3 type-small whitespace-pre-wrap break-words {bubble}"
                                 )>{move || message.text.get()}</p>
                             </li>
                         }
@@ -141,7 +141,8 @@ fn Conversation(
     }
 }
 
-/// The question field and the Send button.
+/// The question field and the Send button: a round button with a paper
+/// airplane, as tall as the field. Its label is for screen readers.
 #[component]
 fn Composer(
     draft: RwSignal<String>,
@@ -159,6 +160,8 @@ fn Composer(
             <input
                 type="text"
                 autocomplete="off"
+                // A phone keyboard shows "Send" on its Enter key.
+                enterkeyhint="send"
                 maxlength=MAX_QUESTION_CHARS.to_string()
                 aria-label=move || t_string!(i18n, ask_ai.placeholder)
                 placeholder=move || t_string!(i18n, ask_ai.placeholder)
@@ -168,10 +171,13 @@ fn Composer(
             />
             <button
                 type="submit"
+                aria-label=move || t_string!(i18n, ask_ai.send)
                 disabled=move || pending.get()
-                class=button_class(ButtonVariant::Default, ButtonSize::PillSm, "")
+                class="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:bg-primary/90 active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50"
             >
-                {t!(i18n, ask_ai.send)}
+                // The airplane points up and right, so its weight sits off
+                // center. One pixel down and left puts it in the middle.
+                <Icon name=IconName::Send class="size-[18px] -translate-x-px translate-y-px" />
             </button>
         </form>
     }
@@ -268,7 +274,7 @@ pub(crate) fn AskAi() -> impl IntoView {
         <Modal
             overlay=Overlay::AskAi
             label=move || t_string!(i18n, ask_ai.title)
-            class="overlay-side m-0 h-dvh w-full lg:ml-auto lg:w-[420px]"
+            class="overlay-side m-0 h-dvh w-full lg:ml-auto lg:w-[520px]"
         >
             <div class="flex h-full flex-col bg-popover lg:border-l">
                 <div class="flex shrink-0 items-center gap-4 p-6">
