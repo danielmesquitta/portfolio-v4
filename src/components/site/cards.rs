@@ -142,9 +142,9 @@ pub(crate) fn WorkCard(
 
 /// One degree or course row in the Education section.
 ///
-/// A course row is one link: the certificate link covers the whole row, and
-/// the school name moves a little to the right while the pointer is on it. A
-/// degree row has no link, so it does not move.
+/// The school name moves a little to the right while the pointer is on the
+/// row. A course row is also one link: the certificate link covers the whole
+/// row. A degree row has no link.
 ///
 /// A phone puts the date at the end of the school line, then the title, then
 /// the tags. Desktop puts the four parts in one line.
@@ -190,13 +190,6 @@ pub(crate) fn EducationRow(
         (None, None) => None,
     };
 
-    // Only a row that is a link moves under the pointer.
-    let hover_class = if certificate.is_some() {
-        "motion-safe:group-hover:translate-x-1"
-    } else {
-        ""
-    };
-
     // Phone: two columns, the school and the date, with the title and the
     // tags across both. Desktop: four columns in one row.
     view! {
@@ -205,9 +198,7 @@ pub(crate) fn EducationRow(
                 <p class="col-start-2 row-start-1 type-small text-muted-foreground lg:col-start-1">
                     {date}
                 </p>
-                <div class=format!(
-                    "col-start-1 row-start-1 flex items-center gap-3 transition-transform duration-300 ease-out-quart lg:col-start-2 lg:gap-4 {hover_class}"
-                )>
+                <div class="col-start-1 row-start-1 flex items-center gap-3 transition-transform duration-300 ease-out-quart lg:col-start-2 lg:gap-4 motion-safe:group-hover:translate-x-1">
                     <img
                         src=logo
                         alt=""

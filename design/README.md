@@ -122,7 +122,7 @@ not animate. Without JavaScript the attribute is never set, so nothing hides.
 | Overlays fade in; Ask AI slides in     | `dialog.overlay*` in CSS                                  |
 | Overlays leave the same way            | `dialog.overlay:not([open])` in CSS, where the browser supports `overlay` |
 | Language switch fades the old text into the new | `switch_locale` in `src/locale.rs` (view transition) |
-| Arrows move, course rows shift, footer links underline under the pointer | Tailwind classes in `cards.rs`, `.link-grow` |
+| Arrows move, education rows shift, footer links underline under the pointer | Tailwind classes in `cards.rs`, `.link-grow` |
 | A course row is one link to its certificate | `after:inset-0` on the link in `EducationRow` |
 | Copy button in Contact shows "Email address copied" for 2 s | `EmailAddress` in `contact.rs` |
 | Ask AI: messages rise in, thinking dots pulse | `.msg-in` and `.dots` in CSS                       |
