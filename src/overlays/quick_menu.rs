@@ -75,7 +75,7 @@ pub(crate) fn items(locale: Locale) -> Vec<Item> {
         act(
             Action::OpenResume,
             IconName::FileText,
-            td_string!(locale, quick_menu.open_resume),
+            td_string!(locale, quick_menu.download_resume),
         ),
         act(
             Action::OpenTerminal,
