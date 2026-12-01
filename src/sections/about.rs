@@ -32,6 +32,24 @@ fn TileName(children: Children) -> impl IntoView {
     view! { <h3 class="type-label text-muted-foreground">{children()}</h3> }
 }
 
+/// A small Brazilian flag, after the country name. An image file, because
+/// Windows shows the letters "BR" for the flag emoji. The word next to it names
+/// the country, so the alt text is empty and screen readers skip it.
+#[component]
+fn BrazilFlag() -> impl IntoView {
+    view! {
+        <img
+            src="/images/flag-brazil.svg"
+            alt=""
+            width="1000"
+            height="700"
+            loading="lazy"
+            decoding="async"
+            class="mb-[0.05em] h-[0.6em] w-auto shrink-0 rounded-xs"
+        />
+    }
+}
+
 /// One language and its level.
 #[component]
 fn LanguageRow(#[prop(into)] name: ViewFn, #[prop(into)] level: ViewFn) -> impl IntoView {
@@ -100,7 +118,10 @@ pub(crate) fn About() -> impl IntoView {
                 <Tile class="lg:col-start-3 lg:row-start-2 lg:[--i:2]">
                     <TileName>{t!(i18n, about.location)}</TileName>
                     <div class="flex flex-col gap-2">
-                        <p class="type-heading">{t!(i18n, about.country)}</p>
+                        <p class="type-heading flex flex-wrap items-baseline gap-x-[0.2em] gap-y-2">
+                            {t!(i18n, about.country)}
+                            <BrazilFlag />
+                        </p>
                         <p class="type-small text-muted-foreground">{t!(i18n, about.remote_since)}</p>
                     </div>
                 </Tile>
