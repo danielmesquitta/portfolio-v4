@@ -15,7 +15,10 @@ workspace = true
 # "ssr" feature for the server, and the library (src/lib.rs) with the "hydrate"
 # feature to WebAssembly for the browser.
 [lib]
-crate-type = ["cdylib", "rlib"] # cdylib: the WASM file. rlib: lets main.rs use the library.
+crate-type = [
+  "cdylib",
+  "rlib",
+] # cdylib: the WASM file. rlib: lets main.rs use the library.
 
 # BeautifulRust drop-in lints
 #
@@ -106,16 +109,16 @@ leptos_i18n = "0.6.4"
 leptos_i18n_router = "0.6.4"
 # Browser helpers. Keep the version that leptos_i18n uses, so the build has one copy.
 leptos-use = { version = "0.19", default-features = false, features = [
-    "use_clipboard",
-    "use_document",
-    "use_element_size",
-    "use_element_visibility",
-    "use_event_listener",
-    "use_intersection_observer",
-    "use_media_query",
-    "use_raf_fn",
-    "use_scroll",
-    "use_timeout_fn",
+  "use_clipboard",
+  "use_document",
+  "use_element_size",
+  "use_element_visibility",
+  "use_event_listener",
+  "use_intersection_observer",
+  "use_media_query",
+  "use_raf_fn",
+  "use_scroll",
+  "use_timeout_fn",
 ] }
 serde = { version = "1", features = ["derive"] }
 # The Ask AI panel reads the answer as a stream of text pieces.
@@ -124,13 +127,21 @@ futures = "0.3"
 # Server only.
 leptos_axum = { version = "0.8.10", optional = true }
 axum = { version = "0.8.9", optional = true }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"], optional = true }
+tokio = { version = "1", features = [
+  "rt-multi-thread",
+  "macros",
+  "time",
+], optional = true }
 # Ask AI (src/ask/). Only the Responses API of the OpenAI client, to keep the build small.
-async-openai = { version = "0.43", default-features = false, features = ["responses", "rustls"], optional = true }
+async-openai = { version = "0.43", default-features = false, features = [
+  "responses",
+  "rustls",
+], optional = true }
 # Downloads the resume PDF. Keep the version that async-openai uses, so the build has one copy.
-reqwest = { version = "0.13", default-features = false, features = ["rustls"], optional = true }
-# Reads the text of the resume and LinkedIn PDFs. `pdf-extract` puts spaces inside
-# the numbers of the resume ("1 5 x" for "15x"), so it is not used.
+reqwest = { version = "0.13", default-features = false, features = [
+  "rustls",
+], optional = true }
+# Reads the text of the resume and LinkedIn PDFs.
 pdf_oxide = { version = "0.3", default-features = false, optional = true }
 # Loads .env, which holds OPENAI_API_KEY on a developer machine.
 dotenvy = { version = "0.15", optional = true }
@@ -149,30 +160,30 @@ serde_json = "1"
 [features]
 # Browser build: attach event handlers to the HTML that the server rendered.
 hydrate = [
-    "leptos/hydrate",
-    "leptos_i18n/hydrate",
-    "leptos_i18n_build/hydrate",
-    "dep:console_error_panic_hook",
-    "dep:wasm-bindgen",
+  "leptos/hydrate",
+  "leptos_i18n/hydrate",
+  "leptos_i18n_build/hydrate",
+  "dep:console_error_panic_hook",
+  "dep:wasm-bindgen",
 ]
 # Server build: render pages to HTML and serve them with Axum.
 ssr = [
-    "dep:axum",
-    "dep:tokio",
-    "dep:leptos_axum",
-    "dep:async-openai",
-    "dep:reqwest",
-    "dep:pdf_oxide",
-    "dep:dotenvy",
-    "dep:serde_json",
-    "leptos/ssr",
-    "leptos_meta/ssr",
-    "leptos_router/ssr",
-    "leptos_i18n/axum",
-    "leptos_i18n_router/ssr",
-    "leptos_i18n_build/ssr",
-    "leptos-use/ssr",
-    "leptos-use/axum",
+  "dep:axum",
+  "dep:tokio",
+  "dep:leptos_axum",
+  "dep:async-openai",
+  "dep:reqwest",
+  "dep:pdf_oxide",
+  "dep:dotenvy",
+  "dep:serde_json",
+  "leptos/ssr",
+  "leptos_meta/ssr",
+  "leptos_router/ssr",
+  "leptos_i18n/axum",
+  "leptos_i18n_router/ssr",
+  "leptos_i18n_build/ssr",
+  "leptos-use/ssr",
+  "leptos-use/axum",
 ]
 
 # Debug builds have no debug info. Leptos views have very long type names, and
