@@ -2,5 +2,5 @@
 /penpot/.env
 /penpot/backups/*
 !/penpot/backups/.gitkeep
-/node_modules
+**/node_modules
 /.agents/skills/*/evals/
