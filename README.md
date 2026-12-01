@@ -27,6 +27,9 @@ The project needs no Node. The browser tests (`e2e/tests/site.rs`) use
 [playwright-rs](https://github.com/padamson/playwright-rust), which downloads its own Playwright
 driver on the first build. `tests/` holds the fast tests that need no server.
 
+GitHub Actions runs `make check` and `make e2e` on every pull request and on every push to
+`main` (`.github/workflows/ci.yml`). It never calls OpenAI, so it needs no key.
+
 ## Addresses
 
 | Address                      | Page                                                       |

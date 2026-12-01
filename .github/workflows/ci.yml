@@ -1,0 +1,97 @@
+# Runs the checks from the Makefile on GitHub: `make check` and `make e2e`.
+# No job calls OpenAI: `make e2e` uses a local stand-in, so CI needs no secret.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Lets you start a run by hand from the Actions tab.
+  workflow_dispatch:
+
+# The jobs only read the code.
+permissions:
+  contents: read
+
+# A new push to a pull request stops the older run of that pull request.
+# Runs on main always finish, so each commit on main has a result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Format, clippy, tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The first command reads the channel and the WASM target from
+      # rust-toolchain.toml. That file does not list clippy and rustfmt.
+      - name: Install Rust
+        run: |
+          rustup toolchain install
+          rustup component add clippy rustfmt
+
+      # Only main saves the cache. Pull requests read it, so the caches of many
+      # branches do not fill the 10 GB that GitHub gives a repository.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # A prebuilt binary: `cargo install` would compile it for several minutes.
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: cargo-leptos
+
+      - name: Check the formatting
+        run: make fmt-check
+
+      - name: Run clippy
+        run: make lint
+
+      - name: Run the tests
+        run: make test
+
+  e2e:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        run: rustup toolchain install
+
+      # The extra folders hold downloads that live outside target/:
+      # - playwright-rust: the Playwright driver. The build script of
+      #   playwright-rs downloads it. A cached target/ makes cargo skip that
+      #   script, so without this folder the driver would be missing.
+      # - ms-playwright: the Chromium of the browser tests.
+      # - cargo-leptos: the wasm-bindgen and Tailwind binaries.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-directories: |
+            ~/.cache/playwright-rust
+            ~/.cache/ms-playwright
+            ~/.cache/cargo-leptos
+
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: cargo-leptos
+
+      - name: Install Chromium and its system libraries
+        run: make e2e-setup-deps
+
+      - name: Run the browser tests
+        run: make e2e

@@ -72,6 +72,13 @@ check: fmt-check lint test ## Run every check: formatting, clippy, and tests
 e2e-setup: ## Install the Chromium for the browser tests
 	cargo run -p e2e --bin install-browsers
 
+# Chromium needs system libraries that a fresh Linux machine may lack. This
+# target installs them with the system package manager, so it uses sudo. CI
+# runs it (.github/workflows/ci.yml); a new Linux machine may need it once.
+.PHONY: e2e-setup-deps
+e2e-setup-deps: ## Install the Chromium and its system libraries (uses sudo)
+	cargo run -p e2e --bin install-browsers -- --with-deps
+
 # cargo-leptos builds the site, starts the server, runs `end2end-cmd` from
 # Cargo.toml (`cargo test`) in e2e/, and stops the server.
 #
