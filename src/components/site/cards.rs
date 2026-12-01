@@ -139,8 +139,8 @@ pub(crate) fn WorkCard(
     }
 }
 
-/// One degree or course row in the Education section. The school name turns
-/// blue and moves a little to the right while the pointer is on the row.
+/// One degree or course row in the Education section. The school name moves
+/// a little to the right while the pointer is on the row.
 ///
 /// When the row scrolls into view its rule grows from the left and its text
 /// rises.
@@ -195,7 +195,7 @@ pub(crate) fn EducationRow(
                         decoding="async"
                         class="size-10 shrink-0 rounded-md border lg:size-12"
                     />
-                    <h4 class="type-title transition-colors group-hover:text-primary">{school}</h4>
+                    <h4 class="type-title">{school}</h4>
                 </div>
                 <div class="flex flex-col gap-1.5">
                     <p class="type-label-lg">{title}</p>
