@@ -130,14 +130,14 @@ pub(crate) fn About() -> impl IntoView {
                     <TagList tags=stack />
                 </Tile>
                 <Tile class="ground-dark bg-primary-600 text-foreground lg:col-span-4">
-                    <h3 class="type-label text-primary-200">{t!(i18n, about.teaching)}</h3>
+                    <h3 class="type-label">{t!(i18n, about.teaching)}</h3>
                     <div class="flex flex-col gap-8 lg:flex-row lg:items-end lg:gap-6">
                         <div class="flex flex-1 flex-col gap-2">
-                            <h4 class="type-label text-primary-200">{t!(i18n, about.at_reddit)}</h4>
+                            <h4 class="type-label">{t!(i18n, about.at_reddit)}</h4>
                             <p class="type-lead">{t!(i18n, about.at_reddit_text)}</p>
                         </div>
                         <div class="flex flex-1 flex-col gap-2">
-                            <h4 class="type-label text-primary-200">{t!(i18n, about.on_linkedin)}</h4>
+                            <h4 class="type-label">{t!(i18n, about.on_linkedin)}</h4>
                             <p class="type-lead">{t!(i18n, about.on_linkedin_text)}</p>
                         </div>
                     </div>

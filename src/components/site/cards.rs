@@ -74,6 +74,7 @@ fn Fact(#[prop(into)] term: ViewFn, #[prop(into)] text: Signal<String>) -> impl 
 /// desktop, the image on top on a phone.
 ///
 /// `index` and `count` place the card in the deck, which scales covered cards.
+/// The card pins only in a window tall enough to show all of it (`tall`).
 ///
 /// When the card scrolls into view its text rises and its image settles from
 /// 104 %. Both classes sit on children: the `<li>` already has an animation of
@@ -101,7 +102,7 @@ pub(crate) fn WorkCard(
     view! {
         <li
             use:reveal
-            class=format!("lg:motion-safe:sticky lg:top-[104px] {deck_class}")
+            class=format!("lg:top-[104px] lg:tall:motion-safe:sticky {deck_class}")
             style=format!("--i: {index}; --n: {count}")
         >
             <Card class="gap-0 overflow-hidden rounded-xl py-0 shadow-none lg:grid lg:h-[640px] lg:grid-cols-[minmax(0,13fr)_minmax(0,19fr)] lg:grid-rows-[minmax(0,1fr)]">
@@ -139,8 +140,14 @@ pub(crate) fn WorkCard(
     }
 }
 
-/// One degree or course row in the Education section. The school name moves
-/// a little to the right while the pointer is on the row.
+/// One degree or course row in the Education section.
+///
+/// A course row is one link: the certificate link covers the whole row, and
+/// the school name moves a little to the right while the pointer is on it. A
+/// degree row has no link, so it does not move.
+///
+/// A phone puts the date at the end of the school line, then the title, then
+/// the tags. Desktop puts the four parts in one line.
 ///
 /// When the row scrolls into view its rule grows from the left and its text
 /// rises.
@@ -167,7 +174,9 @@ pub(crate) fn EducationRow(
                     href=url
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="group/link inline-flex w-fit items-center gap-1 type-label underline underline-offset-4"
+                    // `after:` stretches the link over the row. The `<li>` is
+                    // its containing block (`rule-draw` is `relative`).
+                    class="group/link inline-flex w-fit items-center gap-1 type-label underline underline-offset-4 after:absolute after:inset-0"
                 >
                     {t!(i18n, education.certificate)}
                     <Icon
@@ -181,27 +190,44 @@ pub(crate) fn EducationRow(
         (None, None) => None,
     };
 
+    // Only a row that is a link moves under the pointer.
+    let hover_class = if certificate.is_some() {
+        "motion-safe:group-hover:translate-x-1"
+    } else {
+        ""
+    };
+
+    // Phone: two columns, the school and the date, with the title and the
+    // tags across both. Desktop: four columns in one row.
     view! {
         <li use:reveal class="rule-draw group">
-            <div class="rise flex flex-col gap-3 py-6 lg:grid lg:grid-cols-[193fr_302fr_302fr_411fr] lg:gap-6 lg:py-8">
-                <p class="type-small text-muted-foreground">{date}</p>
-                <div class="flex items-center gap-3 transition-transform duration-300 ease-out-quart lg:gap-4 motion-safe:group-hover:translate-x-1">
+            <div class="rise grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 py-4 lg:grid-cols-[193fr_302fr_302fr_411fr] lg:items-start lg:gap-6 lg:py-5">
+                <p class="col-start-2 row-start-1 type-small text-muted-foreground lg:col-start-1">
+                    {date}
+                </p>
+                <div class=format!(
+                    "col-start-1 row-start-1 flex items-center gap-3 transition-transform duration-300 ease-out-quart lg:col-start-2 lg:gap-4 {hover_class}"
+                )>
                     <img
                         src=logo
                         alt=""
-                        width="48"
-                        height="48"
+                        width="40"
+                        height="40"
                         loading="lazy"
                         decoding="async"
-                        class="size-10 shrink-0 rounded-md border lg:size-12"
+                        class="size-8 shrink-0 rounded-md border lg:size-10"
                     />
                     <h4 class="type-title">{school}</h4>
                 </div>
-                <div class="flex flex-col gap-1.5">
+                <div class="col-span-2 flex flex-col gap-1.5 lg:col-span-1 lg:col-start-3 lg:row-start-1">
                     <p class="type-label-lg">{title}</p>
                     {below_title}
                 </div>
-                <TagList tags=tags tag_class="text-foreground" />
+                <TagList
+                    tags=tags
+                    class="col-span-2 lg:col-span-1 lg:col-start-4 lg:row-start-1"
+                    tag_class="text-foreground"
+                />
             </div>
         </li>
     }

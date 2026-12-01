@@ -128,9 +128,11 @@ fn NotFoundContent() -> impl IntoView {
         <Title text=move || t_string!(i18n, meta.not_found_title) />
         <Meta name="robots" content="noindex" />
         <SiteChrome />
+        // On a phone the 112 px at the bottom keep the text above the
+        // navigation pill.
         <main
             id="main"
-            class="mx-auto flex min-h-dvh w-full max-w-[1440px] flex-col justify-end px-5 pt-[108px] pb-20 lg:px-20 lg:pt-32 lg:pb-24"
+            class="mx-auto flex min-h-dvh w-full max-w-[1440px] flex-col justify-end px-5 pt-10 pb-28 lg:px-20 lg:pt-32 lg:pb-24"
         >
             <div class="flex flex-col items-start gap-8">
                 <h1 class="type-hero">"404"</h1>

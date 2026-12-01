@@ -77,25 +77,12 @@ pub enum Javascript {
     Disabled,
 }
 
-/// Whether the splash screen shows on the first page load.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum Splash {
-    /// Hide the splash screen. An inline script hides it when the `splash`
-    /// session flag is set, so the session sets that flag before each load.
-    #[default]
-    Skip,
-    /// Show the splash screen, as on a real first visit.
-    Show,
-}
-
 /// Settings for one [`Session`] on top of its [`Device`].
 #[derive(Debug, Clone, Default)]
 pub struct Settings {
     locale: Option<String>,
     motion: Motion,
     javascript: Javascript,
-    splash: Splash,
 }
 
 impl Settings {
@@ -119,13 +106,6 @@ impl Settings {
         self.javascript = javascript;
         self
     }
-
-    /// Whether the splash screen shows.
-    #[must_use]
-    pub fn splash(mut self, splash: Splash) -> Self {
-        self.splash = splash;
-        self
-    }
 }
 
 /// A Chromium with one page, ready to open the site.
@@ -142,7 +122,7 @@ pub struct Session {
 }
 
 impl Session {
-    /// Starts a session with the default [`Settings`]: no splash screen.
+    /// Starts a session with the default [`Settings`].
     ///
     /// # Errors
     ///
@@ -191,11 +171,6 @@ impl Session {
 
         let browser = playwright.chromium().launch().await?;
         let context = browser.new_context_with_options(options.build()).await?;
-        if settings.splash == Splash::Skip {
-            context
-                .add_init_script("sessionStorage.setItem('splash', '1')")
-                .await?;
-        }
         let page = context.new_page().await?;
 
         Ok(Self {

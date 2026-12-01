@@ -7,13 +7,9 @@ use leptos_router::components::{Outlet, Route, Router, Routes};
 use leptos_router::path;
 
 use crate::i18n::{I18nContextProvider, Locale};
-use crate::overlays::Splash;
 use crate::pages::{HomePage, NotFoundPage};
+use crate::platform::Platform;
 use crate::today::Today;
-
-/// Hides the splash screen after the first visit in a browser session. It runs
-/// in <head>, before the page paints, so a repeat visit never shows the splash.
-const SPLASH_SCRIPT: &str = r#"try{if(sessionStorage.getItem("splash")){document.documentElement.classList.add("no-splash")}else{sessionStorage.setItem("splash","1")}}catch(e){}"#;
 
 /// Builds the full HTML document that the server sends for every page.
 pub fn shell(options: LeptosOptions) -> impl IntoView {
@@ -25,7 +21,6 @@ pub fn shell(options: LeptosOptions) -> impl IntoView {
                 <meta charset="utf-8" />
                 <meta name="viewport" content="width=device-width, initial-scale=1" />
                 <meta name="theme-color" content="#000000" />
-                <script inner_html=SPLASH_SCRIPT></script>
                 <link rel="icon" href="/favicon.ico" sizes="48x48" />
                 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
                 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
@@ -63,7 +58,7 @@ fn analytics() -> Option<impl IntoView> {
     })
 }
 
-/// The root component: translations, the splash screen, and the route table.
+/// The root component: translations and the route table.
 ///
 /// `I18nRoute` serves English at `/` and the other languages at `/pt` and
 /// `/es`. `/en` also opens English, so old links keep working.
@@ -76,6 +71,9 @@ pub fn App() -> impl IntoView {
     // that value during hydration, so both render the same year and the same
     // years of experience.
     provide_context(SharedValue::new(Today::now).into_inner());
+    // The same for the platform, which decides the shortcut hint (⌘K or
+    // Ctrl K): the server reads it from the request.
+    provide_context(SharedValue::new(Platform::detect).into_inner());
 
     // Effects run only in the browser, after hydration. The attribute tells the
     // browser tests that the page is interactive.
@@ -99,7 +97,6 @@ pub fn App() -> impl IntoView {
         // Each page sets `lang` itself: the 404 page can use another language
         // than the root context, and two `lang` attributes would be invalid.
         <I18nContextProvider set_lang_attr_on_html=false>
-            <Splash />
             <Router>
                 <Routes fallback=NotFoundPage>
                     <I18nRoute<Locale, _, _> view=Outlet>

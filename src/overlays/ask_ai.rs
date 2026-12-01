@@ -1,6 +1,7 @@
-//! Ask AI: a chat panel and the button that opens it. The panel slides in from
-//! the right on desktop and covers the screen on a phone. The button stays at
-//! the bottom right of the window.
+//! Ask AI: a chat panel and the desktop button that opens it. The panel slides
+//! in from the right on desktop and covers the screen on a phone. The button
+//! stays at the bottom right of a desktop window. A phone has its Ask AI
+//! button in the navigation pill (`NavPill`).
 
 use futures::StreamExt;
 use leptos::ev;
@@ -176,10 +177,9 @@ fn Composer(
     }
 }
 
-/// The button that opens the panel. It stays at the bottom right of the window.
-///
-/// Desktop: a pill with the icon and the label. Phone: a round button with the
-/// icon only, so the label is also the `aria-label`.
+/// The desktop button that opens the panel: a pill with the icon and the
+/// label, at the bottom right of the window. A phone hides it and has the
+/// button in its navigation pill instead, so nothing floats over the text.
 ///
 /// It needs no code to hide while an overlay is open: the browser draws a
 /// modal `<dialog>` and its dark layer above the rest of the page.
@@ -192,13 +192,12 @@ pub(crate) fn AskAiButton() -> impl IntoView {
         <button
             type="button"
             aria-haspopup="dialog"
-            aria-label=move || t_string!(i18n, quick_menu.ask_ai)
             on:click=move |_| overlay.open(Overlay::AskAi)
             // `intro`: the button enters last at page load, after the hero.
-            class="intro fixed right-5 bottom-5 z-40 inline-flex size-12 items-center justify-center gap-2 rounded-full border bg-card transition [--i:8] hover:bg-secondary active:scale-[0.98] lg:right-6 lg:bottom-6 lg:w-auto lg:pr-5 lg:pl-4"
+            class="intro fixed right-6 bottom-6 z-40 hidden h-12 items-center justify-center gap-2 rounded-full border bg-card pr-5 pl-4 transition [--i:8] hover:bg-secondary active:scale-[0.98] lg:inline-flex"
         >
-            <Icon name=IconName::MessageCircle class="size-6 text-primary lg:size-5" />
-            <span class="hidden type-label-lg lg:inline">{t!(i18n, quick_menu.ask_ai)}</span>
+            <Icon name=IconName::MessageCircle class="size-5 text-primary" />
+            <span class="type-label-lg">{t!(i18n, quick_menu.ask_ai)}</span>
         </button>
     }
 }

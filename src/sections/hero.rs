@@ -19,12 +19,12 @@ pub(crate) fn Hero() -> impl IntoView {
     let years = expect_context::<Today>().years_of_experience();
 
     view! {
-        // The first 128 px on desktop (108 px on a phone) leave room for the
-        // fixed navigation pill.
+        // The first 128 px on desktop leave room for the fixed navigation
+        // pill. A phone has the pill at the bottom, so 40 px are enough.
         <Section
             id="top"
             labelledby="hero-heading"
-            class="gap-8 pt-[108px] pb-5 lg:gap-12 lg:pt-32 lg:pb-6"
+            class="gap-8 pt-10 pb-5 lg:gap-12 lg:pt-32 lg:pb-6"
         >
             // The entrance runs on CSS alone, at page load: the headline lines
             // rise, then `--i` orders the rest (`intro` in style/tailwind.css).

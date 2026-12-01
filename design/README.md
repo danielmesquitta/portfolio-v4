@@ -32,11 +32,17 @@ running.
 One switch at 1024 px (Tailwind `lg`): the phone layout below, the desktop layout above.
 The content column is 1280 px wide at most, with 80 px sides on desktop and 20 px on a phone.
 
+The navigation pill is at the top of a desktop window and at the bottom of a phone, where a
+thumb reaches it. On a phone it also holds the Ask AI button, so nothing floats over the text.
+
+Every tap target on a phone is at least 44 px tall. A small text link gets there with the
+`tap-area` utility, which makes the tap area larger than the text.
+
 ## Sections and components
 
 | Penpot board           | Code                                   | Components                                   |
 | ---------------------- | -------------------------------------- | -------------------------------------------- |
-| Navigation (in Hero)   | `src/components/site/nav.rs`           | `NavPill`, `LangSwitch`, Rust/UI `Kbd`       |
+| Navigation, `BottomBar Phone` | `src/components/site/nav.rs`    | `NavPill`, `LangSwitch`, Rust/UI `Kbd`       |
 | Hero                   | `src/sections/hero.rs`                 | `Section`, `Lines`, `button_class`           |
 | What I believe         | `src/sections/belief.rs`               | `SectionLabel`, `CountUp`                    |
 | Who I am               | `src/sections/about.rs`                | `Tile`, `TagList` (Rust/UI `Badge`)          |
@@ -44,13 +50,12 @@ The content column is 1280 px wide at most, with 80 px sides on desktop and 20 p
 | How I think            | `src/sections/principles.rs`           | `SectionLabel`                               |
 | Education              | `src/sections/education.rs`            | `EducationRow`                               |
 | Writing                | `src/sections/writing.rs`              | `PostCard`, carousel controls                |
-| Contact, Footer        | `src/sections/contact.rs`              | `Lines`, `LangSwitch`                        |
+| Contact, Footer        | `src/sections/contact.rs`              | `Lines`, `EmailAddress`, `LangSwitch`        |
 | Quick menu             | `src/overlays/quick_menu.rs`           | `Modal`, Rust/UI `Kbd`, `Separator`          |
 | Terminal               | `src/overlays/terminal.rs`             | `Modal`, Rust/UI `Separator`                 |
 | Ask AI                 | `src/overlays/ask_ai.rs`, `src/ask.rs` | `Modal`, Rust/UI `Separator`                 |
-| Ask AI button          | `src/overlays/ask_ai.rs` (`AskAiButton`) | `Icon`                                     |
+| Ask AI button (desktop) | `src/overlays/ask_ai.rs` (`AskAiButton`) | `Icon`                                    |
 | Phone menu             | `src/overlays/phone_menu.rs`           | `Modal`, `LangSwitch`                        |
-| Splash                 | `src/overlays/mod.rs` (`Splash`)       | CSS only (`.splash` in `style/tailwind.css`) |
 | Page progress line     | `src/pages.rs` (`HomePage`)            | CSS only (`.scroll-progress`)                |
 | 404 page               | `src/pages.rs` (`NotFoundPage`)        | `button_class`                               |
 
@@ -62,7 +67,10 @@ The icons are Lucide icons, inlined in `src/components/site/icon.rs`.
 these changes again:
 
 - `src/components/ui/button.rs`: type classes moved from `base` into the sizes; new variants
-  `Line` and `Plain`; new sizes `Pill`, `PillSm`, `Round`, and `RoundSm`.
+  `Line` and `Plain`; new sizes `Pill`, `PillSm`, `Round`, and `RoundSm`. The focus classes
+  (`outline-none` and the three `focus-visible:` ring classes) are removed from `base`, so a
+  button gets the same solid 2 px outline as every other control (`:focus-visible` in
+  `style/tailwind.css`). The ring was at half opacity and hard to see.
 - `src/components/ui/badge.rs`: `font-semibold rounded-md` moved from `base` into the sizes;
   new variant and size `Tag`.
 - `src/components/ui/kbd.rs`: border, 24 px height, and the `type-caption` style.
@@ -82,11 +90,9 @@ tokens `--motion-fast` (150 ms), `--motion` (500 ms), `--motion-slow` (900 ms), 
 
 | Motion                                 | Where                                                     |
 | -------------------------------------- | --------------------------------------------------------- |
-| Splash counter and bar, once a session | `.splash*` in CSS, plus the inline script in `src/app.rs` |
-| Splash lifts like a curtain at 1.2 s   | `splash-out` in CSS                                       |
 | Hero headline lines rise from a mask   | `Lines` in `layout.rs`, `.intro-lines` in CSS             |
 | Tagline, buttons, chart, Ask AI button rise in order | `.intro` with `--i` in CSS                  |
-| Hero bars and their numbers, after the splash | `.bar-grow` and `.css-count` in CSS                |
+| Hero bars and their numbers            | `.bar-grow` and `.css-count` in CSS                       |
 
 **Scroll.** An element with `use:reveal` (`src/components/site/reveal.rs`) gets
 `data-reveal="in"` the first time it enters the window, and plays once. The class says how:
@@ -99,7 +105,7 @@ tokens `--motion-fast` (150 ms), `--motion` (500 ms), `--motion-slow` (900 ms), 
 | Contact headline and footer wordmark rise from a mask | `.line` and `.line-inner`                  |
 | Work card image settles from 104 %     | `.zoom` in `WorkCard`                                     |
 | Numbers count up when in view          | `CountUp`                                                 |
-| Work deck pins; covered cards shrink   | `lg:motion-safe:sticky` and `.deck-card` in CSS           |
+| Work deck pins; covered cards shrink, in a window 768 px tall or more | `lg:tall:motion-safe:sticky` and `.deck-card` in CSS |
 | Page progress line on the top edge of the window | `.scroll-progress` in CSS (scroll-driven)       |
 
 An element already in view when the page becomes interactive gets `data-reveal="seen"` and does
@@ -111,10 +117,14 @@ not animate. Without JavaScript the attribute is never set, so nothing hides.
 | -------------------------------------- | --------------------------------------------------------- |
 | Navigation link of the section in view | `Section` reports itself to `ActiveSection`               |
 | Blue square slides under that link     | `.nav-marker`, placed by `NavPill` in `nav.rs`            |
+| Phone pill slides away on a scroll down and returns on a scroll up | `BarScroll` and `data-hidden` in `nav.rs` |
+| Shortcut hint: ⌘K on Apple devices, Ctrl K elsewhere | `src/platform.rs`, `ShortcutHint` in `nav.rs` |
 | Overlays fade in; Ask AI slides in     | `dialog.overlay*` in CSS                                  |
 | Overlays leave the same way            | `dialog.overlay:not([open])` in CSS, where the browser supports `overlay` |
 | Language switch fades the old text into the new | `switch_locale` in `src/locale.rs` (view transition) |
-| Arrows move, rows shift, footer links underline under the pointer | Tailwind classes in `cards.rs`, `.link-grow` |
+| Arrows move, course rows shift, footer links underline under the pointer | Tailwind classes in `cards.rs`, `.link-grow` |
+| A course row is one link to its certificate | `after:inset-0` on the link in `EducationRow` |
+| Copy button in Contact shows "Email address copied" for 2 s | `EmailAddress` in `contact.rs` |
 | Ask AI: messages rise in, thinking dots pulse | `.msg-in` and `.dots` in CSS                       |
 | Terminal: new lines fade in            | `.line-in` in CSS                                         |
 | Terminal: the title bar drags the window | `Drag` in `src/overlays/terminal.rs`, `offset` on `Modal` |

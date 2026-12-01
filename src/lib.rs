@@ -48,6 +48,7 @@ mod overlays;
     reason = "the #[component] props builder has pub methods"
 )]
 mod pages;
+mod platform;
 #[expect(
     unreachable_pub,
     reason = "the #[component] props builder has pub methods"

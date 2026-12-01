@@ -6,8 +6,10 @@
 
 use std::time::Duration;
 
-use e2e::{Device, Javascript, Motion, Session, Settings, Splash, openai};
-use playwright_rs::{AriaRole, GetByRoleOptions, Locator, Page, Result, expect, expect_page};
+use e2e::{Device, Javascript, Motion, Session, Settings, openai};
+use playwright_rs::{
+    AriaRole, GetByRoleOptions, Locator, Page, Result, Viewport, expect, expect_page,
+};
 use rstest::rstest;
 
 /// Matches an element by its accessible name: a case-insensitive substring, as
@@ -91,16 +93,25 @@ async fn the_language_switch_changes_the_text_and_the_address(
     let session = Session::start(device).await?;
     let page = session.page();
     session.open("/").await?;
-    let header = page.locator("header");
+    // Desktop has the languages in the navigation pill. A phone has them in
+    // its menu, which stays open while the language changes.
+    let switch = if device.is_phone() {
+        page.get_by_role(AriaRole::Button, Some(named("Open the menu")))
+            .click(None)
+            .await?;
+        page.locator("dialog[open]")
+    } else {
+        page.locator("header")
+    };
 
-    header
+    switch
         .get_by_role(AriaRole::Link, Some(named("Português")))
         .click(None)
         .await?;
     expect_page(page).to_have_url_regex("/pt$").await?;
     expect_headline(page, "Acelero").await?;
 
-    header
+    switch
         .get_by_role(AriaRole::Link, Some(named("English")))
         .click(None)
         .await?;
@@ -240,26 +251,20 @@ async fn reduced_motion_hides_no_block_and_shows_no_progress_line(
 #[case::desktop(Device::Desktop)]
 #[case::phone(Device::Phone)]
 #[tokio::test]
-async fn the_hero_chart_still_grows_when_the_splash_is_gone(#[case] device: Device) -> Result<()> {
-    let settings = Settings::default()
-        .splash(Splash::Show)
-        .motion(Motion::NoPreference);
-    let session = Session::start_with(device, settings).await?;
+async fn the_hero_chart_grows_at_page_load(#[case] device: Device) -> Result<()> {
+    let session = Session::start(device).await?;
     let page = session.page();
     page.goto("/", None).await?;
-    expect(page.locator(".splash"))
-        .with_timeout(Duration::from_secs(5))
-        .to_be_hidden()
-        .await?;
-    // The Go bar is the second bar. It ends one second after the splash.
-    let growing: bool = page
+    // The Go bar is the second bar. A finished animation stays in the list,
+    // so the check does not depend on how fast the page loads.
+    let grows: bool = page
         .evaluate(
             "() => document.querySelectorAll('.bar-grow')[1]
-                .getAnimations().some((animation) => animation.playState === 'running')",
+                .getAnimations().some((animation) => animation.animationName === 'bar-grow')",
             None::<&()>,
         )
         .await?;
-    assert!(growing, "the Go bar finished behind the splash");
+    assert!(grows, "the Go bar has no grow animation");
     session.close().await
 }
 
@@ -696,28 +701,128 @@ async fn the_navigation_marks_the_section_in_view(#[case] device: Device) -> Res
     session.close().await
 }
 
-// ---------------------------------------------------------------------------
-// Splash screen
+/// A pinned work card needs a window 768 px tall. In a shorter one the next
+/// card would cover its last rows, so the cards are a normal list there.
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[tokio::test]
+async fn the_work_cards_pin_only_in_a_tall_window(#[case] device: Device) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    session.open("/").await?;
+    let first_card = page.locator(".deck > li").first();
+    expect(first_card.clone())
+        .to_have_css("position", "sticky")
+        .await?;
+    // A 1366 × 768 laptop, minus the browser's own bars.
+    page.set_viewport_size(Viewport {
+        width: 1366,
+        height: 650,
+    })
+    .await?;
+    expect(first_card).to_have_css("position", "static").await?;
+    session.close().await
+}
 
+/// Scrolls the window at once: the page scrolls smoothly when motion is allowed.
+async fn scroll_to(page: &Page, y: u32) -> Result<()> {
+    // The script returns a value because the crate cannot read `undefined`.
+    let _: bool = page
+        .evaluate(
+            &format!(
+                "() => {{ window.scrollTo({{ top: {y}, behavior: 'instant' }}); return true; }}"
+            ),
+            None::<&()>,
+        )
+        .await?;
+    Ok(())
+}
+
+/// Whether the navigation pill is inside the window, once its slide has ended.
+async fn pill_in_window(page: &Page) -> Result<bool> {
+    // The slide takes 300 ms.
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    page.evaluate(
+        "() => document.querySelector('header nav').getBoundingClientRect().top
+            < window.innerHeight",
+        None::<&()>,
+    )
+    .await
+}
+
+/// Phone only: the desktop pill stays at the top.
+#[rstest]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn the_phone_bar_hides_on_a_scroll_down_and_returns_on_a_scroll_up(
+    #[case] device: Device,
+) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    session.open("/").await?;
+    let hidden_bar = page.locator("header[data-hidden]");
+    assert!(
+        pill_in_window(page).await?,
+        "no pill at the top of the page"
+    );
+
+    scroll_to(page, 1200).await?;
+    expect(hidden_bar.clone()).to_have_count(1).await?;
+    assert!(
+        !pill_in_window(page).await?,
+        "the pill stayed after a scroll down"
+    );
+
+    scroll_to(page, 1100).await?;
+    expect(hidden_bar).to_have_count(0).await?;
+    assert!(
+        pill_in_window(page).await?,
+        "the pill stayed away after a scroll up"
+    );
+    session.close().await
+}
+
+/// A pill button gets the same focus outline as a link: solid, 2 px, 2 px away,
+/// and no ring around it.
 #[rstest]
 #[case::desktop(Device::Desktop)]
 #[case::phone(Device::Phone)]
 #[tokio::test]
-async fn the_splash_shows_on_the_first_visit_and_then_hides(#[case] device: Device) -> Result<()> {
-    let settings = Settings::default()
-        .splash(Splash::Show)
-        .motion(Motion::NoPreference);
-    let session = Session::start_with(device, settings).await?;
+async fn a_pill_button_shows_the_focus_outline(#[case] device: Device) -> Result<()> {
+    let session = Session::start(device).await?;
     let page = session.page();
-    page.goto("/", None).await?;
-    let splash = page.locator(".splash");
-    expect(splash.clone()).to_be_visible().await?;
-    expect(splash.clone())
-        .with_timeout(Duration::from_secs(5))
-        .to_be_hidden()
+    session.open("/").await?;
+    // A key press first, so the browser shows focus as it does for a keyboard.
+    page.keyboard().press("Tab", None).await?;
+    let button = page
+        .locator("#top")
+        .get_by_role(AriaRole::Link, Some(named("Resume")));
+    button.focus().await?;
+    // The button has a transition, so each check waits for the final value.
+    expect(button.clone())
+        .to_have_css("outline-style", "solid")
         .await?;
-    page.reload(None).await?;
-    expect(splash).to_be_hidden().await?;
+    expect(button.clone())
+        .to_have_css("outline-width", "2px")
+        .await?;
+    expect(button.clone())
+        .to_have_css("outline-offset", "2px")
+        .await?;
+    session.close().await
+}
+
+/// Playwright's desktop Chrome says it runs on Windows, where the quick menu
+/// opens with Ctrl+K, not ⌘K.
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[tokio::test]
+async fn the_shortcut_hint_names_the_control_key_on_windows(#[case] device: Device) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    session.open("/").await?;
+    expect(page.locator("header kbd"))
+        .to_contain_text_regex("Ctrl K")
+        .await?;
     session.close().await
 }
 
@@ -725,14 +830,23 @@ async fn the_splash_shows_on_the_first_visit_and_then_hides(#[case] device: Devi
 #[case::desktop(Device::Desktop)]
 #[case::phone(Device::Phone)]
 #[tokio::test]
-async fn the_splash_never_shows_with_reduced_motion(#[case] device: Device) -> Result<()> {
-    let settings = Settings::default()
-        .splash(Splash::Show)
-        .motion(Motion::Reduce);
-    let session = Session::start_with(device, settings).await?;
+async fn the_contact_section_shows_the_email_address_and_copies_it(
+    #[case] device: Device,
+) -> Result<()> {
+    let session = Session::start(device).await?;
     let page = session.page();
-    page.goto("/", None).await?;
-    expect(page.locator(".splash")).to_be_hidden().await?;
+    session.open("/").await?;
+    let contact = page.locator("#contact");
+    expect(contact.get_by_text("@gmail.com", false))
+        .to_be_visible()
+        .await?;
+    contact
+        .get_by_role(AriaRole::Button, Some(named("Copy email address")))
+        .click(None)
+        .await?;
+    expect(contact.get_by_text("Email address copied", false))
+        .to_be_visible()
+        .await?;
     session.close().await
 }
 
@@ -744,9 +858,7 @@ async fn the_splash_never_shows_with_reduced_motion(#[case] device: Device) -> R
 #[case::phone(Device::Phone)]
 #[tokio::test]
 async fn the_page_works_without_javascript(#[case] device: Device) -> Result<()> {
-    let settings = Settings::default()
-        .javascript(Javascript::Disabled)
-        .splash(Splash::Show);
+    let settings = Settings::default().javascript(Javascript::Disabled);
     let session = Session::start_with(device, settings).await?;
     let page = session.page();
     page.goto("/pt", None).await?;
@@ -757,11 +869,6 @@ async fn the_page_works_without_javascript(#[case] device: Device) -> Result<()>
         .await?;
     expect(page.locator(PRINCIPLE).first().locator("h3"))
         .to_have_css("opacity", "1")
-        .await?;
-    // The splash hides itself with CSS alone.
-    expect(page.locator(".splash"))
-        .with_timeout(Duration::from_secs(5))
-        .to_be_hidden()
         .await?;
     // The language switch is a plain link.
     page.locator("footer")
