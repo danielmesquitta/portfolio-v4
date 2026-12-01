@@ -93,6 +93,25 @@ leptos_meta = "0.8.7"
 leptos_ui = "0.3.22"
 tw_merge = { version = "0.1.22", features = ["variant"] }
 
+# Translations. build.rs turns locales/*.json into the `i18n` module, so a wrong
+# key is a compile error. The router crate adds the /pt and /es URL prefixes.
+leptos_i18n = "0.6.4"
+leptos_i18n_router = "0.6.4"
+# Browser helpers. Keep the version that leptos_i18n uses, so the build has one copy.
+leptos-use = { version = "0.19", default-features = false, features = [
+    "use_clipboard",
+    "use_document",
+    "use_element_size",
+    "use_element_visibility",
+    "use_event_listener",
+    "use_intersection_observer",
+    "use_media_query",
+    "use_raf_fn",
+    "use_scroll",
+    "use_timeout_fn",
+] }
+serde = { version = "1", features = ["derive"] }
+
 # Server only.
 leptos_axum = { version = "0.8.10", optional = true }
 axum = { version = "0.8.9", optional = true }
@@ -102,9 +121,21 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros"], optional = tr
 console_error_panic_hook = { version = "0.1.7", optional = true }
 wasm-bindgen = { version = "0.2", optional = true }
 
+[build-dependencies]
+leptos_i18n_build = "0.6.4"
+
+[dev-dependencies]
+serde_json = "1"
+
 [features]
 # Browser build: attach event handlers to the HTML that the server rendered.
-hydrate = ["leptos/hydrate", "dep:console_error_panic_hook", "dep:wasm-bindgen"]
+hydrate = [
+    "leptos/hydrate",
+    "leptos_i18n/hydrate",
+    "leptos_i18n_build/hydrate",
+    "dep:console_error_panic_hook",
+    "dep:wasm-bindgen",
+]
 # Server build: render pages to HTML and serve them with Axum.
 ssr = [
     "dep:axum",
@@ -113,7 +144,18 @@ ssr = [
     "leptos/ssr",
     "leptos_meta/ssr",
     "leptos_router/ssr",
+    "leptos_i18n/axum",
+    "leptos_i18n_router/ssr",
+    "leptos_i18n_build/ssr",
+    "leptos-use/ssr",
+    "leptos-use/axum",
 ]
+
+# Debug builds have no debug info. Leptos views have very long type names, and
+# the debug info of the server binary passes 4 GB, so the link fails (even with
+# line tables only). Panics still print their message and function names.
+[profile.dev]
+debug = false
 
 # Release profile for the WASM file. It optimizes for size, because the browser
 # must download the file before the page becomes interactive.
@@ -145,3 +187,8 @@ bin-default-features = false
 lib-features = ["hydrate"]
 lib-default-features = false
 lib-profile-release = "wasm-release"
+# Rebuild when a translation file changes.
+watch-additional-files = ["locales"]
+# Browser tests (make e2e): cargo-leptos starts the server, then runs this in e2e/.
+end2end-cmd = "npx playwright test"
+end2end-dir = "e2e"

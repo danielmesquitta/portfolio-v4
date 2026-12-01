@@ -3,7 +3,7 @@
 #[cfg(feature = "ssr")]
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    use axum::Router;
+    use axum::{Router, routing::post};
     use leptos::{logging::log, prelude::get_configuration};
     use leptos_axum::{LeptosRoutes, file_and_error_handler, generate_route_list};
     use portfolio_v4::app::{App, shell};
@@ -14,6 +14,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let routes = generate_route_list(App);
 
     let app = Router::new()
+        // Server functions, such as the Ask AI endpoint.
+        .route("/api/{*fn_name}", post(leptos_axum::handle_server_fns))
         .leptos_routes(&leptos_options, routes, {
             let leptos_options = leptos_options.clone();
             move || shell(leptos_options.clone())

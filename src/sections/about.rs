@@ -1,0 +1,115 @@
+//! Who I am: the bento grid on the white ground.
+
+use leptos::prelude::*;
+use tw_merge::tw_merge;
+
+use crate::components::site::cards::TagList;
+use crate::components::site::layout::{Ground, Section};
+use crate::data::STACK;
+use crate::i18n::{t, t_string, use_i18n};
+
+/// One rounded tile of the bento grid.
+#[component]
+fn Tile(#[prop(optional, into)] class: String, children: Children) -> impl IntoView {
+    view! {
+        <div class=tw_merge!(
+            "flex flex-col gap-8 rounded-lg bg-card p-6 lg:justify-between lg:gap-6 lg:p-8",
+            class
+        )>{children()}</div>
+    }
+}
+
+/// The small grey name at the top of a tile.
+#[component]
+fn TileName(children: Children) -> impl IntoView {
+    view! { <h3 class="type-label text-muted-foreground">{children()}</h3> }
+}
+
+/// One language and its level.
+#[component]
+fn LanguageRow(#[prop(into)] name: ViewFn, #[prop(into)] level: ViewFn) -> impl IntoView {
+    view! {
+        <div class="flex items-center justify-between">
+            <dt class="type-label-lg">{name.run()}</dt>
+            <dd class="type-small text-muted-foreground">{level.run()}</dd>
+        </div>
+    }
+}
+
+#[component]
+pub(crate) fn About() -> impl IntoView {
+    let i18n = use_i18n();
+    let stack = Signal::derive(|| STACK.iter().map(ToString::to_string).collect());
+
+    view! {
+        <Section id="about" ground=Ground::Paper labelledby="about-heading">
+            <h2 id="about-heading" class="type-display">{t!(i18n, about.heading)}</h2>
+            // Phone: one column, in reading order. Desktop: a 4 × 3 grid. The
+            // photo spans two rows, the bio two columns, Teaching the full row.
+            <div class="grid gap-4 lg:grid-cols-4 lg:grid-rows-[repeat(3,minmax(280px,auto))] lg:gap-6">
+                <div class="aspect-square overflow-hidden rounded-lg bg-card lg:row-span-2 lg:aspect-auto">
+                    <img
+                        src="/images/about-photo.webp"
+                        alt=move || t_string!(i18n, about.photo_alt)
+                        width="900"
+                        height="900"
+                        loading="lazy"
+                        decoding="async"
+                        class="size-full object-cover"
+                    />
+                </div>
+                <Tile class="lg:col-span-2 lg:justify-end">
+                    <p class="type-body lg:type-lead">{t!(i18n, about.bio)}</p>
+                </Tile>
+                <Tile class="ground-dark bg-background text-foreground lg:col-start-4 lg:row-start-1">
+                    <TileName>{t!(i18n, about.now)}</TileName>
+                    <div class="flex flex-col gap-2 lg:gap-4">
+                        <p class="type-label-lg">{t!(i18n, about.now_role)}</p>
+                        <p class="type-small text-muted-foreground">{t!(i18n, about.now_study)}</p>
+                    </div>
+                </Tile>
+                <Tile class="lg:col-start-2 lg:row-start-2">
+                    <TileName>{t!(i18n, about.languages)}</TileName>
+                    <dl class="flex flex-col gap-3">
+                        <LanguageRow
+                            name=move || t!(i18n, about.portuguese)
+                            level=move || t!(i18n, about.native)
+                        />
+                        <LanguageRow
+                            name=move || t!(i18n, about.english)
+                            level=move || t!(i18n, about.fluent)
+                        />
+                        <LanguageRow
+                            name=move || t!(i18n, about.spanish)
+                            level=move || t!(i18n, about.intermediate)
+                        />
+                    </dl>
+                </Tile>
+                <Tile class="lg:col-start-3 lg:row-start-2">
+                    <TileName>{t!(i18n, about.location)}</TileName>
+                    <div class="flex flex-col gap-2">
+                        <p class="type-heading">{t!(i18n, about.country)}</p>
+                        <p class="type-small text-muted-foreground">{t!(i18n, about.remote_since)}</p>
+                    </div>
+                </Tile>
+                <Tile class="lg:col-start-4 lg:row-start-2">
+                    <TileName>{t!(i18n, about.stack)}</TileName>
+                    <TagList tags=stack />
+                </Tile>
+                <Tile class="ground-dark bg-primary-600 text-foreground lg:col-span-4">
+                    <h3 class="type-label text-primary-200">{t!(i18n, about.teaching)}</h3>
+                    <div class="flex flex-col gap-8 lg:flex-row lg:items-end lg:gap-6">
+                        <div class="flex flex-1 flex-col gap-2">
+                            <h4 class="type-label text-primary-200">{t!(i18n, about.at_reddit)}</h4>
+                            <p class="type-lead">{t!(i18n, about.at_reddit_text)}</p>
+                        </div>
+                        <div class="flex flex-1 flex-col gap-2">
+                            <h4 class="type-label text-primary-200">{t!(i18n, about.on_linkedin)}</h4>
+                            <p class="type-lead">{t!(i18n, about.on_linkedin_text)}</p>
+                        </div>
+                    </div>
+                </Tile>
+            </div>
+        </Section>
+    }
+}

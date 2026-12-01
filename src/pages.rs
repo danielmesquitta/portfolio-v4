@@ -1,0 +1,139 @@
+//! The two pages: home and "not found".
+
+use leptos::prelude::*;
+use leptos_meta::{Html, Link, Meta, Title};
+use leptos_router::hooks::use_location;
+
+use crate::components::site::button::{ButtonSize, ButtonVariant, button_class};
+use crate::components::site::layout::ActiveSection;
+use crate::data::{SHARE_IMAGE, SITE_URL};
+use crate::i18n::{I18nSubContextProvider, t, t_string, td_string, use_i18n};
+use crate::locale::{self, home_path};
+use crate::overlays::SiteChrome;
+use crate::sections::about::About;
+use crate::sections::belief::Belief;
+use crate::sections::contact::{Contact, Footer};
+use crate::sections::education::Education;
+use crate::sections::hero::Hero;
+use crate::sections::principles::Principles;
+use crate::sections::work::Work;
+use crate::sections::writing::Writing;
+
+/// Title, description, language links, and link preview tags for the home page.
+///
+/// The tags render again when the language changes, because `Link` and `Meta`
+/// take plain values, not signals.
+#[component]
+fn HomeMeta() -> impl IntoView {
+    let i18n = use_i18n();
+    let alternates = locale::ALL
+        .into_iter()
+        .map(|target| {
+            view! {
+                <Link
+                    rel="alternate"
+                    hreflang=locale::tag(target)
+                    href=format!("{SITE_URL}{}", home_path(target))
+                />
+            }
+        })
+        .collect_view();
+
+    let per_language = move || {
+        let current = i18n.get_locale();
+        let url = format!("{SITE_URL}{}", home_path(current));
+        let title = td_string!(current, meta.title);
+        let description = td_string!(current, meta.description);
+        view! {
+            <Title text=title />
+            <Meta name="description" content=description />
+            <Link rel="canonical" href=url.clone() />
+            <Meta property="og:url" content=url />
+            <Meta property="og:title" content=title />
+            <Meta property="og:description" content=description />
+            <Meta property="og:locale" content=locale::og_locale(current) />
+        }
+    };
+
+    view! {
+        {per_language}
+        {alternates}
+        <Link rel="alternate" hreflang="x-default" href=format!("{SITE_URL}/") />
+        <Meta property="og:type" content="website" />
+        <Meta property="og:image" content=format!("{SITE_URL}{SHARE_IMAGE}") />
+        <Meta name="twitter:card" content="summary" />
+    }
+}
+
+#[component]
+pub(crate) fn HomePage() -> impl IntoView {
+    let i18n = use_i18n();
+    provide_context(ActiveSection(RwSignal::new(None)));
+
+    view! {
+        <Html attr:lang=move || locale::tag(i18n.get_locale()) />
+        <HomeMeta />
+        <SiteChrome />
+        <main id="main">
+            <Hero />
+            <Belief />
+            <About />
+            <Work />
+            <Principles />
+            <Education />
+            <Writing />
+            <Contact />
+        </main>
+        <Footer />
+    }
+}
+
+/// Shown for any address that is not a page. The server answers with 404.
+///
+/// The page sits outside `I18nRoute` (a catch-all route inside it would also
+/// catch the CSS and WebAssembly files), so it reads the language from the
+/// path itself: `/pt/missing` shows the Portuguese page.
+#[component]
+pub(crate) fn NotFoundPage() -> impl IntoView {
+    #[cfg(feature = "ssr")]
+    if let Some(response) = use_context::<leptos_axum::ResponseOptions>() {
+        response.set_status(axum::http::StatusCode::NOT_FOUND);
+    }
+
+    match locale::from_path(&use_location().pathname.get_untracked()) {
+        Some(prefixed) => view! {
+            <I18nSubContextProvider initial_locale=Signal::stored(prefixed)>
+                <NotFoundContent />
+            </I18nSubContextProvider>
+        }
+        .into_any(),
+        None => view! { <NotFoundContent /> }.into_any(),
+    }
+}
+
+#[component]
+fn NotFoundContent() -> impl IntoView {
+    let i18n = use_i18n();
+
+    view! {
+        <Html attr:lang=move || locale::tag(i18n.get_locale()) />
+        <Title text=move || t_string!(i18n, meta.not_found_title) />
+        <Meta name="robots" content="noindex" />
+        <SiteChrome />
+        <main
+            id="main"
+            class="mx-auto flex min-h-dvh w-full max-w-[1440px] flex-col justify-end px-5 pt-[108px] pb-20 lg:px-20 lg:pt-32 lg:pb-24"
+        >
+            <div class="flex flex-col items-start gap-8">
+                <h1 class="type-hero">"404"</h1>
+                <p class="type-lead text-muted-foreground">{t!(i18n, not_found.text)}</p>
+                <a
+                    href=move || home_path(i18n.get_locale())
+                    class=button_class(ButtonVariant::Default, ButtonSize::Pill, "")
+                >
+                    {t!(i18n, not_found.home)}
+                </a>
+            </div>
+        </main>
+    }
+}

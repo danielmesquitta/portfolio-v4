@@ -1,0 +1,243 @@
+{
+  "meta": {
+    "title": "Daniel Mesquita · Backend engineer",
+    "description": "Backend engineer at Reddit. For 6+ years I have built APIs and microservices in Go, Python, and TypeScript.",
+    "not_found_title": "Page not found · Daniel Mesquita"
+  },
+  "nav": {
+    "label": "Main",
+    "home": "Home",
+    "work": "Work",
+    "about": "About",
+    "education": "Education",
+    "writing": "Writing",
+    "contact": "Contact",
+    "search": "Search",
+    "open_menu": "Open the menu",
+    "close_menu": "Close the menu",
+    "language": "Language",
+    "skip": "Skip to the content"
+  },
+  "language": {
+    "en": "English",
+    "pt": "Português",
+    "es": "Español"
+  },
+  "number": {
+    "group_separator": ","
+  },
+  "month": {
+    "m01": "January",
+    "m02": "February",
+    "m03": "March",
+    "m04": "April",
+    "m05": "May",
+    "m06": "June",
+    "m07": "July",
+    "m08": "August",
+    "m09": "September",
+    "m10": "October",
+    "m11": "November",
+    "m12": "December"
+  },
+  "month_short": {
+    "m01": "Jan",
+    "m02": "Feb",
+    "m03": "Mar",
+    "m04": "Apr",
+    "m05": "May",
+    "m06": "Jun",
+    "m07": "Jul",
+    "m08": "Aug",
+    "m09": "Sep",
+    "m10": "Oct",
+    "m11": "Nov",
+    "m12": "Dec"
+  },
+  "splash": {
+    "role": "Backend engineer"
+  },
+  "hero": {
+    "headline": "I make slow\nservices fast.",
+    "tagline": "Backend engineer at Reddit. For 6+ years I have built APIs and microservices in Go, Python, and TypeScript.",
+    "see_work": "See my work",
+    "resume": "Resume",
+    "chart_title": "Requests per second per core",
+    "rps": "requests per second per core",
+    "caption": "The same Reddit code, before and after I moved it from Python to Go."
+  },
+  "belief": {
+    "label": "What I believe",
+    "statement": "A fast service\nis a cheap service.",
+    "method": "So I measure first, change one thing, and measure again.",
+    "latency_value": "½",
+    "latency_label": "the latency of the same Reddit code after the rewrite",
+    "savings_value": "$4.5M",
+    "savings_label": "saved per year in infrastructure cost at Reddit",
+    "cost_value": "20%",
+    "cost_label": "lower cost on the Moss Earth API after tuning",
+    "requests_value": "1M+",
+    "requests_label": "requests per day on that API"
+  },
+  "about": {
+    "heading": "Who I am",
+    "photo_alt": "Daniel sits on a rock by a green mountain lake, with snowy mountains behind him.",
+    "bio": "I am a backend engineer from Brazil. I started in 2020 at Flow Lab, a software agency, where I built products for hospitals, farms, and construction companies. Since 2023 I have worked on backend systems: carbon credits at Moss Earth, digital health at Sword Health, and now Reddit.",
+    "languages": "Languages",
+    "portuguese": "Portuguese",
+    "native": "Native",
+    "english": "English",
+    "fluent": "Fluent",
+    "spanish": "Spanish",
+    "intermediate": "Intermediate",
+    "location": "Where",
+    "country": "Brazil",
+    "remote_since": "Remote since 2023",
+    "now": "Now",
+    "now_role": "Backend engineer at Reddit",
+    "now_study": "MBA in Software Engineering at USP, 2026–2027",
+    "stack": "Stack",
+    "teaching": "Teaching",
+    "at_reddit": "At Reddit",
+    "at_reddit_text": "I co-led a program that taught developers to use AI for the Python to Go rewrite. It cut some timelines by half.",
+    "on_linkedin": "On LinkedIn",
+    "on_linkedin_text": "Every week I publish a post that explains one backend topic to Go developers. 21K people follow them."
+  },
+  "work": {
+    "heading": "Work",
+    "intro": "Four jobs, with one project from each. The newest is first.",
+    "problem": "Problem",
+    "approach": "Approach",
+    "outcome": "Outcome",
+    "stack": "Stack",
+    "reddit": {
+      "meta": "Reddit · Backend engineer · 2025–present",
+      "location": "Remote, San Francisco, US",
+      "title": "Python to Go",
+      "summary": "Hot paths moved from Python to Go, at half the latency.",
+      "problem": "The Python code served 11 requests per second per core.",
+      "approach": "A rewrite in Go, released in steps: tap compare, shadow traffic, then feature flags. I also taught the team to use AI for the rewrite.",
+      "outcome": "Half the latency, 15× more requests per core, and about $4.5M saved per year.",
+      "image_alt": "Reddit banner with the words “The heart of the internet”."
+    },
+    "sword": {
+      "meta": "Sword Health · Backend engineer · 2024–2025",
+      "location": "Remote, Porto, Portugal",
+      "title": "Health platform services",
+      "summary": "Microservices behind a clinician web platform and a patient app with 100K+ downloads.",
+      "approach": "REST and gRPC APIs on Google Cloud Functions and Pub/Sub, with tests written first.",
+      "outcome": "High test coverage and fewer repeated bugs.",
+      "image_alt": "Screens from the Sword Health app."
+    },
+    "moss": {
+      "meta": "Moss Earth · Backend engineer · 2023–2024",
+      "location": "Remote, Montevideo, Uruguay",
+      "title": "Partner API",
+      "summary": "An API for 1M+ requests per day, made faster and about 20% cheaper.",
+      "problem": "Partners such as iFood and Gol sent 1M+ requests per day.",
+      "approach": "Caching, database indexes, materialized views, and SQL tuning, guided by monitoring.",
+      "outcome": "About 20% lower cost, faster responses, and automated work for other teams.",
+      "image_alt": "Screen from the Moss Earth platform."
+    },
+    "flowlab": {
+      "meta": "Flow Lab · Full-stack developer · 2020–2023",
+      "location": "Hybrid, Uberlândia, Brazil",
+      "title": "Custom software for clients",
+      "summary": "Software built to order for clients in health, agriculture, and construction.",
+      "problem": "A hospital, an agriculture company, and construction firms each needed software made for their own way of working.",
+      "approach": "I met doctors, managers, engineers, and agronomists to learn their problems. Then I built and maintained their systems as a full-stack developer.",
+      "outcome": "Products such as BomDia, MEDFY, and Everest, delivered on time and within budget.",
+      "image_alt": "The home page of the Flow Lab website."
+    }
+  },
+  "principles": {
+    "label": "How I think",
+    "measure_title": "Measure first.",
+    "measure_text": "I do not guess where a system is slow. I add tracing and dashboards, read them, and then change the code.",
+    "release_title": "Release in small steps.",
+    "release_text": "New code runs next to the old code before any user depends on it. If the answers differ, I find out first.",
+    "write_title": "Write it down.",
+    "write_text": "A guide lasts longer than a meeting. I write so the next person does not need to ask."
+  },
+  "education": {
+    "heading": "Education",
+    "degrees": "Degrees",
+    "courses": "Courses",
+    "certificate": "Show certificate",
+    "usp_title": "MBA in Software Engineering",
+    "usp_subtitle": "Universidade de São Paulo",
+    "estacio_title": "Computer Science",
+    "estacio_subtitle": "Uberlândia, Brazil",
+    "ufu_title": "Computer Science",
+    "ufu_subtitle": "Universidade Federal de Uberlândia",
+    "relational_databases": "Relational databases",
+    "microservices": "Microservices"
+  },
+  "writing": {
+    "heading": "Writing",
+    "intro": "Every week I explain one backend topic on LinkedIn. These are the posts people liked most.",
+    "see_all": "See all posts on LinkedIn",
+    "position_range": "{{ first }}–{{ last }} of {{ total }}",
+    "position_one": "{{ first }} of {{ total }}",
+    "previous": "Previous posts",
+    "next": "Next posts",
+    "likes": "likes",
+    "comments": "comments",
+    "opens_linkedin": "opens on LinkedIn"
+  },
+  "contact": {
+    "heading": "Write\nto me.",
+    "text": "My inbox is always open. If you have a question, or only want to say hi, I will do my best to answer.",
+    "email": "Send an email"
+  },
+  "footer": {
+    "copyright": "© {{ year }} Daniel Mesquita",
+    "built_with": "Built with Rust, Leptos, and Axum."
+  },
+  "not_found": {
+    "text": "This page does not exist.",
+    "home": "Go to the home page"
+  },
+  "quick_menu": {
+    "title": "Quick menu",
+    "placeholder": "Search pages and actions",
+    "go_to": "Go to",
+    "actions": "Actions",
+    "copy_email": "Copy email address",
+    "copied": "Email address copied",
+    "open_resume": "Open resume",
+    "open_terminal": "Open terminal",
+    "ask_ai": "Ask AI",
+    "switch_to_en": "Switch to English",
+    "switch_to_pt": "Switch to Portuguese",
+    "switch_to_es": "Switch to Spanish",
+    "no_result": "No result for \"{{ query }}\".",
+    "no_result_hint": "Try \"work\" or \"email\".",
+    "hint_move": "move",
+    "hint_open": "open",
+    "hint_close": "close"
+  },
+  "terminal": {
+    "title": "Terminal",
+    "close": "Close the terminal",
+    "input_label": "Command",
+    "intro": "Type \"help\" to list the commands.",
+    "whoami": "Daniel Mesquita. Backend engineer at Reddit.",
+    "contact": "Email: {{ email }}",
+    "resume": "Opening the resume in a new tab.",
+    "unknown": "Command not found: {{ command }}. Type \"help\" to list the commands."
+  },
+  "ask_ai": {
+    "title": "Ask about my work",
+    "close": "Close",
+    "note": "An AI answers from my resume and this site. It can be wrong. For anything important, write to me.",
+    "suggestion_languages": "Which languages does he use?",
+    "suggestion_releases": "How does he release risky changes?",
+    "placeholder": "Ask a question",
+    "send": "Send",
+    "thinking": "Thinking…",
+    "not_connected": "The assistant is not connected yet. For now, this page answers most questions, and you can write to me from the contact section.",
+    "too_long": "Please ask a shorter question, with 500 characters at most.",
+    "error": "Something went wrong. Please try again, or write to me."
+  }
+}

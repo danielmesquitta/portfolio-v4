@@ -1,0 +1,256 @@
+//! The repeated pieces of the home page: work cards, education rows, post cards.
+
+use leptos::prelude::*;
+use tw_merge::tw_merge;
+
+use super::icon::{Icon, IconName};
+use crate::components::ui::badge::{Badge, BadgeSize, BadgeVariant};
+use crate::components::ui::card::Card;
+use crate::i18n::{t, use_i18n};
+
+/// A row of outlined technology tags. Renders nothing for an empty list.
+#[component]
+pub(crate) fn TagList(
+    #[prop(into)] tags: Signal<Vec<String>>,
+    #[prop(optional, into)] class: String,
+    #[prop(optional, into)] tag_class: String,
+) -> impl IntoView {
+    move || {
+        let tags = tags.get();
+        if tags.is_empty() {
+            return None;
+        }
+        let tag_class = tag_class.clone();
+        Some(view! {
+            <ul class=tw_merge!("flex flex-wrap gap-2", class.clone())>
+                {tags
+                    .into_iter()
+                    .map(|tag| {
+                        view! {
+                            <li>
+                                <Badge
+                                    variant=BadgeVariant::Tag
+                                    size=BadgeSize::Tag
+                                    class=tag_class.clone()
+                                >
+                                    {tag}
+                                </Badge>
+                            </li>
+                        }
+                    })
+                    .collect_view()}
+            </ul>
+        })
+    }
+}
+
+/// The text of one work card.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct WorkText {
+    pub(crate) meta: Signal<String>,
+    pub(crate) location: Signal<String>,
+    pub(crate) title: Signal<String>,
+    pub(crate) summary: Signal<String>,
+    /// `None` hides the row. Sword Health has no confirmed problem statement yet.
+    pub(crate) problem: Option<Signal<String>>,
+    pub(crate) approach: Signal<String>,
+    pub(crate) outcome: Signal<String>,
+    pub(crate) image_alt: Signal<String>,
+}
+
+/// One "term: text" row in a work card.
+#[component]
+fn Fact(#[prop(into)] term: ViewFn, #[prop(into)] text: Signal<String>) -> impl IntoView {
+    view! {
+        <div class="flex flex-col gap-1 lg:flex-row lg:gap-4">
+            <dt class="type-label lg:w-20 lg:shrink-0">{term.run()}</dt>
+            <dd class="type-small text-muted-foreground">{text}</dd>
+        </div>
+    }
+}
+
+/// One job in the Work deck: text on the left and an image on the right on
+/// desktop, the image on top on a phone.
+///
+/// `index` and `count` place the card in the deck, which scales covered cards.
+#[component]
+pub(crate) fn WorkCard(
+    text: WorkText,
+    stack: &'static [&'static str],
+    image: &'static str,
+    image_width: u32,
+    image_height: u32,
+    index: usize,
+    count: usize,
+) -> impl IntoView {
+    let i18n = use_i18n();
+    // The last card is never covered, so it never shrinks.
+    let deck_class = if index + 1 < count { "deck-card" } else { "" };
+    let tags = Signal::derive(move || stack.iter().map(ToString::to_string).collect());
+    let problem = text.problem.map(|problem| {
+        view! { <Fact term=move || t!(i18n, work.problem) text=problem /> }
+    });
+
+    // The single grid row is exactly the card height, so a tall image scales
+    // down to fit instead of stretching the row past the card's bottom edge.
+    view! {
+        <li
+            class=format!("lg:motion-safe:sticky lg:top-[104px] {deck_class}")
+            style=format!("--i: {index}; --n: {count}")
+        >
+            <Card class="gap-0 overflow-hidden rounded-xl py-0 shadow-none lg:grid lg:h-[640px] lg:grid-cols-[minmax(0,13fr)_minmax(0,19fr)] lg:grid-rows-[minmax(0,1fr)]">
+                <article class="order-2 flex flex-col gap-6 p-5 lg:order-1 lg:justify-between lg:gap-8 lg:p-10">
+                    <header class="flex flex-col gap-3 lg:gap-4">
+                        <div class="flex flex-col gap-1 type-small">
+                            <p class="text-primary">{text.meta}</p>
+                            <p class="text-muted-foreground">{text.location}</p>
+                        </div>
+                        <h3 class="type-heading">{text.title}</h3>
+                        <p class="type-body text-muted-foreground lg:type-lead">{text.summary}</p>
+                    </header>
+                    <dl class="flex flex-col gap-4 lg:gap-3">
+                        {problem}
+                        <Fact term=move || t!(i18n, work.approach) text=text.approach />
+                        <Fact term=move || t!(i18n, work.outcome) text=text.outcome />
+                    </dl>
+                    <TagList tags=tags />
+                </article>
+                <div class="order-1 flex h-60 items-center justify-center bg-muted p-5 lg:order-2 lg:h-full lg:p-10">
+                    <img
+                        src=image
+                        alt=text.image_alt
+                        width=image_width
+                        height=image_height
+                        loading="lazy"
+                        decoding="async"
+                        class="h-auto max-h-full w-auto max-w-full rounded-md object-contain lg:rounded-lg"
+                    />
+                </div>
+            </Card>
+        </li>
+    }
+}
+
+/// One degree or course row in the Education section. The school name turns
+/// blue while the pointer is on the row.
+#[component]
+pub(crate) fn EducationRow(
+    #[prop(into)] date: Signal<String>,
+    school: &'static str,
+    logo: &'static str,
+    #[prop(into)] title: Signal<String>,
+    /// A line under the title: the school's full name or its city.
+    #[prop(optional, into)]
+    subtitle: Option<Signal<String>>,
+    #[prop(optional)] certificate: Option<&'static str>,
+    #[prop(optional, into)] tags: Signal<Vec<String>>,
+) -> impl IntoView {
+    let i18n = use_i18n();
+    let below_title = match (subtitle, certificate) {
+        (Some(subtitle), _) => Some(
+            view! { <p class="type-small text-muted-foreground">{subtitle}</p> }.into_any(),
+        ),
+        (None, Some(url)) => Some(
+            view! {
+                <a
+                    href=url
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex w-fit items-center gap-1 type-label underline underline-offset-4"
+                >
+                    {t!(i18n, education.certificate)}
+                    <Icon name=IconName::ArrowUpRight class="size-3.5" />
+                </a>
+            }
+                .into_any(),
+        ),
+        (None, None) => None,
+    };
+
+    view! {
+        <li class="group border-t">
+            <div class="flex flex-col gap-3 py-6 lg:grid lg:grid-cols-[193fr_302fr_302fr_411fr] lg:gap-6 lg:py-8">
+                <p class="type-small text-muted-foreground">{date}</p>
+                <div class="flex items-center gap-3 lg:gap-4">
+                    <img
+                        src=logo
+                        alt=""
+                        width="48"
+                        height="48"
+                        loading="lazy"
+                        decoding="async"
+                        class="size-10 shrink-0 rounded-md border lg:size-12"
+                    />
+                    <h4 class="type-title transition-colors group-hover:text-primary">{school}</h4>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <p class="type-label-lg">{title}</p>
+                    {below_title}
+                </div>
+                <TagList tags=tags tag_class="text-foreground" />
+            </div>
+        </li>
+    }
+}
+
+/// One LinkedIn post in the Writing carousel. The whole card is the link.
+#[component]
+pub(crate) fn PostCard(
+    title: &'static str,
+    url: &'static str,
+    cover: &'static str,
+    #[prop(into)] likes: Signal<String>,
+    #[prop(into)] comments: Signal<String>,
+    /// Desktop shows the long month name, a phone the short one.
+    #[prop(into)]
+    date_long: Signal<String>,
+    #[prop(into)] date_short: Signal<String>,
+) -> impl IntoView {
+    let i18n = use_i18n();
+
+    view! {
+        <li class="w-[280px] shrink-0 snap-start lg:w-[410px]">
+            <a
+                href=url
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group flex flex-col gap-4 lg:gap-5"
+            >
+                <div class="relative aspect-square overflow-hidden rounded-lg bg-muted">
+                    <img
+                        src=cover
+                        alt=""
+                        width="483"
+                        height="483"
+                        loading="lazy"
+                        decoding="async"
+                        class="size-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-[1.02]"
+                    />
+                    <span class="absolute top-4 right-4 inline-flex size-9 items-center justify-center rounded-full bg-background lg:size-10">
+                        <Icon name=IconName::ArrowUpRight class="size-4 lg:size-[18px]" />
+                    </span>
+                </div>
+                <div class="flex items-center gap-4 lg:gap-5">
+                    <p class="flex items-center gap-2 type-label">
+                        <Icon name=IconName::ThumbsUp class="text-muted-foreground" />
+                        {likes}
+                        <span class="sr-only">{t!(i18n, writing.likes)}</span>
+                    </p>
+                    <p class="flex items-center gap-2 type-label">
+                        <Icon name=IconName::MessageCircle class="text-muted-foreground" />
+                        {comments}
+                        <span class="sr-only">{t!(i18n, writing.comments)}</span>
+                    </p>
+                    <p class="flex-1 text-right type-small text-muted-foreground">
+                        <span class="lg:hidden">{date_short}</span>
+                        <span class="hidden lg:inline">{date_long}</span>
+                    </p>
+                </div>
+                <h3 class="type-title">
+                    {title}
+                    <span class="sr-only">" (" {t!(i18n, writing.opens_linkedin)} ")"</span>
+                </h3>
+            </a>
+        </li>
+    }
+}
