@@ -727,6 +727,40 @@ async fn the_work_cards_pin_only_in_a_tall_window(#[case] device: Device) -> Res
     session.close().await
 }
 
+/// The image panel of a work card is a link to the company.
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn each_work_card_opens_its_company_in_a_new_tab(#[case] device: Device) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    session.open("/").await?;
+    let companies = [
+        ("Reddit", "https://www.reddit.com/"),
+        ("Sword Health", "https://sword.com/"),
+        (
+            "Moss Earth",
+            "https://www.linkedin.com/company/moss-earth/home/",
+        ),
+        ("Flow Lab", "https://www.flowlabtech.com.br/"),
+    ];
+    for (name, url) in companies {
+        let link = page.get_by_role(
+            AriaRole::Link,
+            Some(named(&format!("Open {name} in a new tab"))),
+        );
+        expect(link.clone()).to_have_attribute("href", url).await?;
+        expect(link.clone())
+            .to_have_attribute("target", "_blank")
+            .await?;
+        expect(link)
+            .to_have_attribute("rel", "noopener noreferrer")
+            .await?;
+    }
+    session.close().await
+}
+
 /// Scrolls the window at once: the page scrolls smoothly when motion is allowed.
 async fn scroll_to(page: &Page, y: u32) -> Result<()> {
     // The script returns a value because the crate cannot read `undefined`.

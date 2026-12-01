@@ -39,6 +39,32 @@ pub(crate) const SWORD_STACK: &[&str] = &["Cloud Functions", "Pub/Sub", "gRPC", 
 pub(crate) const MOSS_STACK: &[&str] = &["Postgres", "New Relic", "Sentry", "OpenTelemetry"];
 pub(crate) const FLOWLAB_STACK: &[&str] = &[];
 
+/// A company in the Work section: its name and the page its card opens.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Company {
+    pub(crate) name: &'static str,
+    pub(crate) url: &'static str,
+}
+
+pub(crate) const REDDIT: Company = Company {
+    name: "Reddit",
+    url: "https://www.reddit.com/",
+};
+pub(crate) const SWORD: Company = Company {
+    name: "Sword Health",
+    url: "https://sword.com/",
+};
+/// The company's own site (moss.earth) does not answer, so the card opens its
+/// LinkedIn page.
+pub(crate) const MOSS: Company = Company {
+    name: "Moss Earth",
+    url: "https://www.linkedin.com/company/moss-earth/home/",
+};
+pub(crate) const FLOWLAB: Company = Company {
+    name: "Flow Lab",
+    url: "https://www.flowlabtech.com.br/",
+};
+
 /// A badge on a course row: a technology name, or a word that needs translation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Tag {
@@ -211,6 +237,7 @@ mod tests {
             LINKEDIN_POSTS_URL,
             RESUME_URL,
         ];
+        links.extend([REDDIT, SWORD, MOSS, FLOWLAB].map(|c| c.url));
         links.extend(COURSES.iter().map(|c| c.certificate));
         links.extend(POSTS.iter().map(|p| p.url));
         for link in links {

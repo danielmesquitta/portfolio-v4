@@ -107,6 +107,7 @@
     "approach": "Abordagem",
     "outcome": "Resultado",
     "stack": "Stack",
+    "open_company": "Abrir {{ company }} em uma nova aba",
     "reddit": {
       "meta": "Reddit · Engenheiro backend · 2025–atual",
       "location": "Remoto, San Francisco, EUA",

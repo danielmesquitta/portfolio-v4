@@ -7,7 +7,8 @@ use super::icon::{Icon, IconName};
 use super::reveal::reveal;
 use crate::components::ui::badge::{Badge, BadgeSize, BadgeVariant};
 use crate::components::ui::card::Card;
-use crate::i18n::{t, use_i18n};
+use crate::data::Company;
+use crate::i18n::{t, t_string, use_i18n};
 
 /// A row of outlined technology tags. Renders nothing for an empty list.
 #[component]
@@ -73,8 +74,12 @@ fn Fact(#[prop(into)] term: ViewFn, #[prop(into)] text: Signal<String>) -> impl 
 /// One job in the Work deck: text on the left and an image on the right on
 /// desktop, the image on top on a phone.
 ///
+/// The image panel is one link. It opens the company's page in a new tab.
+///
 /// `index` and `count` place the card in the deck, which scales covered cards.
-/// The card pins only in a window tall enough to show all of it (`tall`).
+/// The card pins only in a window tall enough to show all of it (`tall`). A
+/// pinned card can sit under the next card and still take keyboard focus, so a
+/// card with keyboard focus moves above the others (`z-10`).
 ///
 /// When the card scrolls into view its text rises and its image settles from
 /// 104 %. Both classes sit on children: the `<li>` already has an animation of
@@ -82,6 +87,7 @@ fn Fact(#[prop(into)] term: ViewFn, #[prop(into)] text: Signal<String>) -> impl 
 #[component]
 pub(crate) fn WorkCard(
     text: WorkText,
+    company: Company,
     stack: &'static [&'static str],
     image: &'static str,
     image_width: u32,
@@ -102,7 +108,9 @@ pub(crate) fn WorkCard(
     view! {
         <li
             use:reveal
-            class=format!("lg:top-[104px] lg:tall:motion-safe:sticky {deck_class}")
+            class=format!(
+                "has-[a:focus-visible]:z-10 lg:top-[104px] lg:tall:motion-safe:sticky {deck_class}",
+            )
             style=format!("--i: {index}; --n: {count}")
         >
             <Card class="gap-0 overflow-hidden rounded-xl py-0 shadow-none lg:grid lg:h-[640px] lg:grid-cols-[minmax(0,13fr)_minmax(0,19fr)] lg:grid-rows-[minmax(0,1fr)]">
@@ -124,7 +132,17 @@ pub(crate) fn WorkCard(
                     </dl>
                     <TagList tags=tags />
                 </article>
-                <div class="order-1 flex h-60 items-center justify-center bg-muted p-5 lg:order-2 lg:h-full lg:p-10">
+                // The card clips its content, so the focus outline is drawn
+                // inside the panel.
+                <a
+                    href=company.url
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label=move || {
+                        t_string!(i18n, work.open_company, company = company.name)
+                    }
+                    class="group relative order-1 flex h-60 items-center justify-center bg-muted p-5 focus-visible:-outline-offset-2 lg:order-2 lg:h-full lg:p-10"
+                >
                     <img
                         src=image
                         alt=text.image_alt
@@ -132,9 +150,15 @@ pub(crate) fn WorkCard(
                         height=image_height
                         loading="lazy"
                         decoding="async"
-                        class="zoom h-auto max-h-full w-auto max-w-full rounded-md object-contain [--i:0] lg:rounded-lg"
+                        class="zoom h-auto max-h-full w-auto max-w-full rounded-md object-contain transition-transform duration-300 [--i:0] motion-safe:group-hover:scale-[1.02] lg:rounded-lg"
                     />
-                </div>
+                    <span class="absolute top-3 right-3 inline-flex size-9 items-center justify-center rounded-full bg-background transition-colors group-hover:bg-primary group-hover:text-primary-foreground lg:top-5 lg:right-5 lg:size-10">
+                        <Icon
+                            name=IconName::ArrowUpRight
+                            class="size-4 transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5 lg:size-[18px]"
+                        />
+                    </span>
+                </a>
             </Card>
         </li>
     }

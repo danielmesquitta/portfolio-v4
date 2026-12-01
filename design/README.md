@@ -46,7 +46,7 @@ Every tap target on a phone is at least 44 px tall. A small text link gets there
 | Hero                   | `src/sections/hero.rs`                 | `Section`, `Lines`, `button_class`           |
 | What I believe         | `src/sections/belief.rs`               | `SectionLabel`, `CountUp`                    |
 | Who I am               | `src/sections/about.rs`                | `Tile`, `TagList` (Rust/UI `Badge`)          |
-| Work                   | `src/sections/work.rs`                 | `WorkCard` (Rust/UI `Card`)                  |
+| Work                   | `src/sections/work.rs`                 | `WorkCard` (Rust/UI `Card`), `Icon`          |
 | How I think            | `src/sections/principles.rs`           | `SectionLabel`                               |
 | Education              | `src/sections/education.rs`            | `EducationRow`                               |
 | Writing                | `src/sections/writing.rs`              | `PostCard`, carousel controls                |
@@ -124,6 +124,7 @@ not animate. Without JavaScript the attribute is never set, so nothing hides.
 | Language switch fades the old text into the new | `switch_locale` in `src/locale.rs` (view transition) |
 | Arrows move, education rows shift, footer links underline under the pointer | Tailwind classes in `cards.rs`, `.link-grow` |
 | A course row is one link to its certificate | `after:inset-0` on the link in `EducationRow` |
+| The image panel of a work card is one link to the company; under the pointer its arrow button turns blue and the image grows to 102 % | `WorkCard` in `cards.rs`, links in `src/data.rs` |
 | Copy button in Contact shows "Email address copied" for 2 s | `EmailAddress` in `contact.rs` |
 | Ask AI: messages rise in, thinking dots pulse | `.msg-in` and `.dots` in CSS                       |
 | Terminal: new lines fade in            | `.line-in` in CSS                                         |

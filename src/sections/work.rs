@@ -5,7 +5,9 @@ use leptos::prelude::*;
 use crate::components::site::cards::{WorkCard, WorkText};
 use crate::components::site::layout::Section;
 use crate::components::site::reveal::reveal;
-use crate::data::{FLOWLAB_STACK, MOSS_STACK, REDDIT_STACK, SWORD_STACK};
+use crate::data::{
+    FLOWLAB, FLOWLAB_STACK, MOSS, MOSS_STACK, REDDIT, REDDIT_STACK, SWORD, SWORD_STACK,
+};
 use crate::i18n::{t, t_string, use_i18n};
 
 /// A translated string as a signal, for component props.
@@ -76,6 +78,7 @@ pub(crate) fn Work() -> impl IntoView {
             <ol class="deck flex flex-col gap-4 lg:gap-6">
                 <WorkCard
                     text=reddit
+                    company=REDDIT
                     stack=REDDIT_STACK
                     image="/images/work-reddit.webp"
                     image_width=1360
@@ -85,6 +88,7 @@ pub(crate) fn Work() -> impl IntoView {
                 />
                 <WorkCard
                     text=sword
+                    company=SWORD
                     stack=SWORD_STACK
                     image="/images/work-sword.webp"
                     image_width=736
@@ -94,6 +98,7 @@ pub(crate) fn Work() -> impl IntoView {
                 />
                 <WorkCard
                     text=moss
+                    company=MOSS
                     stack=MOSS_STACK
                     image="/images/work-moss.webp"
                     image_width=1360
@@ -103,6 +108,7 @@ pub(crate) fn Work() -> impl IntoView {
                 />
                 <WorkCard
                     text=flowlab
+                    company=FLOWLAB
                     stack=FLOWLAB_STACK
                     image="/images/work-flowlab.webp"
                     image_width=1360
