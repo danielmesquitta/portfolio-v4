@@ -1,0 +1,457 @@
+//! Browser tests for the whole site.
+//!
+//! Run them with `make e2e`, which builds the site and starts the server first.
+//! Most tests run once per [`Device`]. A test that only makes sense on one
+//! device has only that case.
+
+use std::time::Duration;
+
+use e2e::{Device, Javascript, Motion, Session, Settings, Splash};
+use playwright_rs::{AriaRole, GetByRoleOptions, Page, Result, expect, expect_page};
+use rstest::rstest;
+
+/// Matches an element by its accessible name: a case-insensitive substring, as
+/// in Playwright's `getByRole(role, { name })`.
+fn named(name: &str) -> GetByRoleOptions {
+    GetByRoleOptions::default().name(name)
+}
+
+/// Checks that the page headline contains these words, in any case.
+///
+/// CSS shows the headline in uppercase, and `playwright-rs` compares the text as
+/// shown (`innerText`), while Playwright for TypeScript compares the source text
+/// (`textContent`). The words go into a regex, so they must not contain regex
+/// symbols.
+async fn expect_headline(page: &Page, words: &str) -> Result<()> {
+    expect(page.locator("h1"))
+        .to_contain_text_regex(&format!("(?i){words}"))
+        .await
+}
+
+// ---------------------------------------------------------------------------
+// Languages
+
+#[rstest]
+#[case::root("/", "en", "I make slow")]
+#[case::english("/en", "en", "I make slow")]
+#[case::portuguese("/pt", "pt", "Acelero")]
+#[case::spanish("/es", "es", "Acelero")]
+#[tokio::test]
+async fn each_address_shows_its_language(
+    #[values(Device::Desktop, Device::Phone)] device: Device,
+    #[case] path: &str,
+    #[case] lang: &str,
+    #[case] headline: &str,
+) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    session.open(path).await?;
+    expect(page.locator("html"))
+        .to_have_attribute("lang", lang)
+        .await?;
+    expect_headline(page, headline).await?;
+    session.close().await
+}
+
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn the_language_switch_changes_the_text_and_the_address(
+    #[case] device: Device,
+) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    session.open("/").await?;
+    let header = page.locator("header");
+
+    header
+        .get_by_role(AriaRole::Link, Some(named("Português")))
+        .click(None)
+        .await?;
+    expect_page(page).to_have_url_regex("/pt$").await?;
+    expect_headline(page, "Acelero").await?;
+
+    header
+        .get_by_role(AriaRole::Link, Some(named("English")))
+        .click(None)
+        .await?;
+    expect_page(page).to_have_url_regex("/$").await?;
+    expect_headline(page, "I make slow").await?;
+    session.close().await
+}
+
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn a_portuguese_browser_goes_from_root_to_pt(#[case] device: Device) -> Result<()> {
+    let session = Session::start_with(device, Settings::default().locale("pt-BR")).await?;
+    let page = session.page();
+    session.open("/").await?;
+    expect_page(page).to_have_url_regex("/pt$").await?;
+    expect_headline(page, "Acelero").await?;
+    session.close().await
+}
+
+// ---------------------------------------------------------------------------
+// Not found
+
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn an_unknown_address_answers_404(#[case] device: Device) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    let response = page.goto("/no-such-page", None).await?;
+    assert_eq!(
+        response.map(|r| r.status()),
+        Some(404),
+        "status of /no-such-page"
+    );
+    expect(page.locator("h1")).to_have_text("404").await?;
+    session.close().await
+}
+
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn a_404_under_pt_is_in_portuguese(#[case] device: Device) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    let response = page.goto("/pt/nada", None).await?;
+    assert_eq!(
+        response.map(|r| r.status()),
+        Some(404),
+        "status of /pt/nada"
+    );
+    expect(page.locator("html"))
+        .to_have_attribute("lang", "pt")
+        .await?;
+    expect(page.get_by_text("Esta página não existe.", false))
+        .to_be_visible()
+        .await?;
+    session.close().await
+}
+
+// ---------------------------------------------------------------------------
+// Layout and motion
+
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn the_numbers_count_up_to_their_final_value(#[case] device: Device) -> Result<()> {
+    let settings = Settings::default().motion(Motion::NoPreference);
+    let session = Session::start_with(device, settings).await?;
+    let page = session.page();
+    session.open("/").await?;
+    let stats = page.locator("section[aria-labelledby=belief-heading] ul");
+    stats.scroll_into_view_if_needed().await?;
+    expect(stats.clone())
+        .with_timeout(Duration::from_secs(5))
+        .to_contain_text("$4.5M")
+        .await?;
+    expect(stats).to_contain_text("20%").await?;
+    session.close().await
+}
+
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn the_page_never_scrolls_sideways(#[case] device: Device) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    for path in ["/", "/pt", "/es"] {
+        session.open(path).await?;
+        let overflow: i64 = page
+            .evaluate(
+                "() => document.documentElement.scrollWidth - document.documentElement.clientWidth",
+                None::<&()>,
+            )
+            .await?;
+        assert!(overflow <= 0, "{overflow}px of sideways overflow on {path}");
+    }
+    session.close().await
+}
+
+// ---------------------------------------------------------------------------
+// Quick menu and terminal (desktop only: the phone has no shortcut or search
+// button)
+
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[tokio::test]
+async fn the_quick_menu_opens_with_the_shortcut_filters_and_closes_with_escape(
+    #[case] device: Device,
+) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    session.open("/").await?;
+    let keyboard = page.keyboard();
+    keyboard.press("ControlOrMeta+k", None).await?;
+    let menu = page.get_by_role(AriaRole::Dialog, Some(named("Quick menu")));
+    expect(menu.clone()).to_be_visible().await?;
+
+    keyboard.type_text("email", None).await?;
+    let options = menu.get_by_role(AriaRole::Option, None);
+    expect(options.clone()).to_have_count(1).await?;
+    expect(options).to_have_text("Copy email address").await?;
+
+    page.get_by_role(AriaRole::Combobox, None)
+        .fill("kubernetes", None)
+        .await?;
+    expect(menu.clone())
+        .to_contain_text("No result for \"kubernetes\".")
+        .await?;
+
+    keyboard.press("Escape", None).await?;
+    expect(menu).to_be_hidden().await?;
+    session.close().await
+}
+
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[tokio::test]
+async fn enter_in_the_quick_menu_goes_to_a_section(#[case] device: Device) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    session.open("/").await?;
+    page.get_by_role(AriaRole::Button, Some(named("Search")))
+        .click(None)
+        .await?;
+    let keyboard = page.keyboard();
+    keyboard.type_text("writing", None).await?;
+    keyboard.press("Enter", None).await?;
+    expect_page(page).to_have_url_regex("#writing$").await?;
+    expect(page.get_by_role(AriaRole::Dialog, Some(named("Quick menu"))))
+        .to_be_hidden()
+        .await?;
+    session.close().await
+}
+
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[tokio::test]
+async fn the_quick_menu_opens_the_terminal_which_runs_commands(
+    #[case] device: Device,
+) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    session.open("/").await?;
+    let keyboard = page.keyboard();
+    keyboard.press("ControlOrMeta+k", None).await?;
+    keyboard.type_text("terminal", None).await?;
+    keyboard.press("Enter", None).await?;
+    let terminal = page.get_by_role(AriaRole::Dialog, Some(named("Terminal")));
+    expect(terminal.clone()).to_be_visible().await?;
+
+    let input = terminal.get_by_role(AriaRole::Textbox, Some(named("Command")));
+    let log = terminal.get_by_role(AriaRole::Log, None);
+    input.fill("whoami", None).await?;
+    input.press("Enter", None).await?;
+    expect(log.clone())
+        .to_contain_text("Backend engineer at Reddit.")
+        .await?;
+
+    input.fill("deploy", None).await?;
+    input.press("Enter", None).await?;
+    expect(log)
+        .to_contain_text("Command not found: deploy.")
+        .await?;
+
+    input.fill("exit", None).await?;
+    input.press("Enter", None).await?;
+    expect(terminal).to_be_hidden().await?;
+    session.close().await
+}
+
+// ---------------------------------------------------------------------------
+// Ask AI
+
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn ask_ai_answers_that_it_is_not_connected_yet(#[case] device: Device) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    session.open("/").await?;
+    if device.is_phone() {
+        page.get_by_role(AriaRole::Button, Some(named("Open the menu")))
+            .click(None)
+            .await?;
+        page.get_by_role(AriaRole::Button, Some(named("Ask AI")))
+            .click(None)
+            .await?;
+    } else {
+        let keyboard = page.keyboard();
+        keyboard.press("ControlOrMeta+k", None).await?;
+        keyboard.type_text("ask", None).await?;
+        keyboard.press("Enter", None).await?;
+    }
+    let panel = page.get_by_role(AriaRole::Dialog, Some(named("Ask about my work")));
+    expect(panel.clone()).to_be_visible().await?;
+    panel
+        .get_by_role(
+            AriaRole::Button,
+            Some(named("Which languages does he use?")),
+        )
+        .click(None)
+        .await?;
+    expect(panel.get_by_role(AriaRole::Log, None))
+        .to_contain_text("The assistant is not connected yet.")
+        .await?;
+    session.close().await
+}
+
+// ---------------------------------------------------------------------------
+// Navigation
+
+#[rstest]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn the_phone_menu_opens_and_a_link_closes_it_and_goes_to_the_section(
+    #[case] device: Device,
+) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    session.open("/").await?;
+    page.get_by_role(AriaRole::Button, Some(named("Open the menu")))
+        .click(None)
+        .await?;
+    let menu = page.get_by_role(AriaRole::Dialog, Some(named("Main")));
+    expect(menu.clone()).to_be_visible().await?;
+    menu.get_by_role(AriaRole::Link, Some(named("Work")))
+        .click(None)
+        .await?;
+    expect(menu).to_be_hidden().await?;
+    expect_page(page).to_have_url_regex("#work$").await?;
+    session.close().await
+}
+
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn the_carousel_moves_one_card_at_a_time(#[case] device: Device) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    session.open("/").await?;
+    let writing = page.locator("#writing");
+    writing.scroll_into_view_if_needed().await?;
+    // The phone shows one card, the desktop three.
+    let (start, next) = if device.is_phone() {
+        ("1 of 6", "2 of 6")
+    } else {
+        ("1–3 of 6", "2–4 of 6")
+    };
+    expect(writing.get_by_text(start, false))
+        .to_be_visible()
+        .await?;
+    writing
+        .get_by_role(AriaRole::Button, Some(named("Next posts")))
+        .click(None)
+        .await?;
+    expect(writing.get_by_text(next, false))
+        .to_be_visible()
+        .await?;
+    session.close().await
+}
+
+/// Desktop only: the phone pill has no section links.
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[tokio::test]
+async fn the_navigation_marks_the_section_in_view(#[case] device: Device) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    session.open("/").await?;
+    page.locator("#education")
+        // The script returns a value because the crate cannot read `undefined`.
+        .evaluate::<bool, ()>(
+            "(el) => { el.scrollIntoView({ block: 'center' }); return true; }",
+            None,
+        )
+        .await?;
+    expect(
+        page.locator("header")
+            .get_by_role(AriaRole::Link, Some(named("Education"))),
+    )
+    .to_have_attribute("aria-current", "location")
+    .await?;
+    session.close().await
+}
+
+// ---------------------------------------------------------------------------
+// Splash screen
+
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn the_splash_shows_on_the_first_visit_and_then_hides(#[case] device: Device) -> Result<()> {
+    let settings = Settings::default()
+        .splash(Splash::Show)
+        .motion(Motion::NoPreference);
+    let session = Session::start_with(device, settings).await?;
+    let page = session.page();
+    page.goto("/", None).await?;
+    let splash = page.locator(".splash");
+    expect(splash.clone()).to_be_visible().await?;
+    expect(splash.clone())
+        .with_timeout(Duration::from_secs(5))
+        .to_be_hidden()
+        .await?;
+    page.reload(None).await?;
+    expect(splash).to_be_hidden().await?;
+    session.close().await
+}
+
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn the_splash_never_shows_with_reduced_motion(#[case] device: Device) -> Result<()> {
+    let settings = Settings::default()
+        .splash(Splash::Show)
+        .motion(Motion::Reduce);
+    let session = Session::start_with(device, settings).await?;
+    let page = session.page();
+    page.goto("/", None).await?;
+    expect(page.locator(".splash")).to_be_hidden().await?;
+    session.close().await
+}
+
+// ---------------------------------------------------------------------------
+// Without JavaScript
+
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn the_page_works_without_javascript(#[case] device: Device) -> Result<()> {
+    let settings = Settings::default()
+        .javascript(Javascript::Disabled)
+        .splash(Splash::Show);
+    let session = Session::start_with(device, settings).await?;
+    let page = session.page();
+    page.goto("/pt", None).await?;
+    expect_headline(page, "Acelero").await?;
+    // The splash hides itself with CSS alone.
+    expect(page.locator(".splash"))
+        .with_timeout(Duration::from_secs(5))
+        .to_be_hidden()
+        .await?;
+    // The language switch is a plain link.
+    page.locator("footer")
+        .get_by_role(AriaRole::Link, Some(named("English")))
+        .click(None)
+        .await?;
+    expect_page(page).to_have_url_regex("/en$").await?;
+    expect_headline(page, "I make slow").await?;
+    session.close().await
+}

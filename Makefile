@@ -47,30 +47,33 @@ test: ## Run the tests for the server and the browser builds
 
 .PHONY: fmt
 fmt: ## Format the Rust code
-	cargo fmt
+	cargo fmt --all
 
 .PHONY: fmt-check
 fmt-check: ## Fail if the Rust code is not formatted
-	cargo fmt --check
+	cargo fmt --all --check
 
 # The server and the browser builds compile different code (the "ssr" and
-# "hydrate" features), so clippy must check each one.
+# "hydrate" features), so clippy must check each one. The browser tests in e2e/
+# are a crate of their own, so clippy checks them too.
 .PHONY: lint
-lint: ## Run clippy on both builds and treat warnings as errors
+lint: ## Run clippy on both builds and the browser tests, and treat warnings as errors
 	cargo clippy --all-targets --features ssr -- -D warnings
 	cargo clippy --lib --features hydrate --target wasm32-unknown-unknown -- -D warnings
+	cargo clippy -p e2e --all-targets -- -D warnings
 
 .PHONY: check
 check: fmt-check lint test ## Run every check: formatting, clippy, and tests
 
-# Browser tests with Playwright, in e2e/. They need Node, which the site build
-# does not. Run `make e2e-setup` once, then `make e2e`.
+# Browser tests with Playwright, in the e2e/ crate. playwright-rs brings its own
+# Playwright driver, with Node inside, so the project needs no Node. Run
+# `make e2e-setup` once, then `make e2e`.
 .PHONY: e2e-setup
-e2e-setup: ## Install Playwright and its Chromium for the browser tests
-	cd e2e && npm ci && npx playwright install chromium
+e2e-setup: ## Install the Chromium for the browser tests
+	cargo run -p e2e --bin install-browsers
 
 # cargo-leptos builds the site, starts the server, runs `end2end-cmd` from
-# Cargo.toml in e2e/, and stops the server.
+# Cargo.toml (`cargo test`) in e2e/, and stops the server.
 .PHONY: e2e
 e2e: ## Run the browser tests against a fresh build
 	cargo leptos end-to-end

@@ -1,0 +1,22 @@
+[package]
+name = "e2e"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Browser tests for the site. Run them with `make e2e` from the repository root."
+
+[lints]
+workspace = true
+
+[dependencies]
+# Pre-1.0, so the version is exact: a minor release may change the API.
+# It brings its own Playwright driver (with Node), so the project needs no Node.
+# Only the "ring" feature: the build script needs it to download the driver. The
+# default features also add OpenSSL (for remote browsers over WebSocket), which
+# the tests do not use, since they only launch a local Chromium.
+playwright-rs = { version = "=0.21.1", default-features = false, features = ["ring"] }
+tokio = { version = "1", features = ["full"] }
+
+[dev-dependencies]
+# Runs each test once per device (desktop and phone).
+rstest = "0.26"
