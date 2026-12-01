@@ -17,12 +17,14 @@ make dev     # http://127.0.0.1:3000, rebuilds when a file changes
 ## Check it
 
 ```sh
-make check       # formatting, clippy on both builds, and the Rust tests
-make e2e-setup   # once: Playwright and its Chromium (needs Node)
+make check       # formatting, clippy, and the Rust tests in tests/
+make e2e-setup   # once: the Chromium for the browser tests
 make e2e         # builds the site, starts it, and runs the browser tests in e2e/
 ```
 
-The site itself needs no Node. Only the browser tests do.
+The project needs no Node. The browser tests (`e2e/tests/site.rs`) use
+[playwright-rs](https://github.com/padamson/playwright-rust), which downloads its own Playwright
+driver on the first build. `tests/` holds the fast tests that need no server.
 
 ## Addresses
 

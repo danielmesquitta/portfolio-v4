@@ -3,6 +3,14 @@ name = "portfolio-v4"
 version = "0.1.0"
 edition = "2024"
 
+# The site is the root package. e2e/ holds the browser tests in their own crate,
+# so `cargo test` and clippy on the site never compile the Playwright library.
+[workspace]
+members = [".", "e2e"]
+
+[lints]
+workspace = true
+
 # One crate, two builds. cargo-leptos compiles the binary (src/main.rs) with the
 # "ssr" feature for the server, and the library (src/lib.rs) with the "hydrate"
 # feature to WebAssembly for the browser.
@@ -11,9 +19,8 @@ crate-type = ["cdylib", "rlib"] # cdylib: the WASM file. rlib: lets main.rs use 
 
 # BeautifulRust drop-in lints
 #
-# Paste this into your Cargo.toml (or replace [lints] with [workspace.lints] in a
-# workspace root and add `[lints] workspace = true` to each member). It makes clippy
-# enforce the rules from the rust-best-practices skill that a machine can check.
+# Every crate in the workspace uses these with `[lints] workspace = true`. They make
+# clippy enforce the rules from the rust-best-practices skill that a machine can check.
 # Everything is "warn"; make CI strict with:
 #
 #     cargo clippy --all-targets --all-features -- -D warnings
@@ -24,14 +31,14 @@ crate-type = ["cdylib", "rlib"] # cdylib: the WASM file. rlib: lets main.rs use 
 #
 # Lints marked [lib] fit libraries; applications can drop them.
 
-[lints.rust]
+[workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "warn"                      # each unsafe op needs its own unsafe block
 missing_debug_implementations = "warn"               # every public type implements Debug
 missing_docs = "warn"                                # [lib] document every public item
 unreachable_pub = "warn"                             # pub items that aren't actually exported
 rust_2018_idioms = { level = "warn", priority = -1 } # 2018-edition idioms, e.g. Formatter<'_>
 
-[lints.clippy]
+[workspace.lints.clippy]
 # Groups first, at lower priority so the individual settings below win.
 all = { level = "warn", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
@@ -190,5 +197,5 @@ lib-profile-release = "wasm-release"
 # Rebuild when a translation file changes.
 watch-additional-files = ["locales"]
 # Browser tests (make e2e): cargo-leptos starts the server, then runs this in e2e/.
-end2end-cmd = "npx playwright test"
+end2end-cmd = "cargo test"
 end2end-dir = "e2e"
