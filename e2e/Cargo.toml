@@ -16,6 +16,9 @@ workspace = true
 # the tests do not use, since they only launch a local Chromium.
 playwright-rs = { version = "=0.21.1", default-features = false, features = ["ring"] }
 tokio = { version = "1", features = ["full"] }
+# The stand-in for the OpenAI API (src/openai.rs).
+axum = "0.8"
+serde_json = "1"
 
 [dev-dependencies]
 # Runs each test once per device (desktop and phone).

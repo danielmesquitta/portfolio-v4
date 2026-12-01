@@ -19,14 +19,9 @@ pub mod app;
 )]
 mod translations;
 use translations::i18n;
-// The Ask AI server function has no `.await` until a model is connected, and
-// `#[server]` does not pass attributes on to the code clippy checks. Each build
-// trips a different lint: the server build on the function body, the browser
-// build on the trait impl that `#[server]` generates.
-#[cfg_attr(
-    feature = "ssr",
-    expect(clippy::unused_async, reason = "no model call to await yet")
-)]
+// `#[server]` turns `ask` into a trait impl. In the browser build that impl
+// has an `async` function without `.await`, and `#[server]` does not pass
+// attributes on to it, so the lint is off for the module.
 #[cfg_attr(
     feature = "hydrate",
     expect(
@@ -35,6 +30,8 @@ use translations::i18n;
     )
 )]
 mod ask;
+#[cfg(feature = "ssr")]
+pub use ask::AskState;
 mod components;
 mod data;
 mod locale;
