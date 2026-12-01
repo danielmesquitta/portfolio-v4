@@ -1,8 +1,9 @@
 # Design handoff
 
-The design lives in the Penpot file **Portfolio V4** (see `penpot/README.md` to run Penpot).
-This folder holds what the code needs from it, so you can work on the site without Penpot
-running.
+The design lives in the Penpot file **Portfolio V4**. Penpot runs from `penpot/`, which is a
+separate, private git repository: `make penpot-clone` gets it, and `penpot/README.md` says
+how to run it. This folder holds what the code needs from the design, so you can work on the
+site without Penpot running.
 
 - `tokens.json`: every design token, exported from the file's token library.
 

@@ -1,6 +1,4 @@
 /target
-/penpot/.env
-/penpot/backups/*
-!/penpot/backups/.gitkeep
+/penpot/
 /.agents/skills/*/evals/
 /.env

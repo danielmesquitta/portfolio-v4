@@ -157,111 +157,75 @@ update-fonts: ## Download the font files into public/fonts/
 # ---------------------------------------------------------------------------
 # Design (Penpot)
 
-# Penpot is the design tool. It runs in Docker and keeps its data in Docker
-# volumes, so `penpot-down` does not delete any design. See penpot/README.md.
-PENPOT_ENV := penpot/.env
-PENPOT_URL := http://localhost:9001
-PENPOT_COMPOSE := docker compose --env-file $(PENPOT_ENV) -p penpot -f penpot/docker-compose.yaml
+# Penpot is the design tool. Its setup, its commands, and the backups of its data
+# are in penpot/, which is a separate, private git repository. This repository
+# ignores that folder. Each target below only calls the same target, without the
+# "penpot-" prefix, in penpot/Makefile. See penpot/README.md.
+#
+# One clone serves the main checkout and every git worktree. `--git-common-dir`
+# is the .git folder that all of them share, and the clone sits next to it. Set
+# PENPOT_DIR to use another folder.
+PENPOT_DIR ?= $(abspath $(shell git rev-parse --path-format=absolute --git-common-dir)/../penpot)
 
-# First run: create penpot/.env from the example, with a random secret key.
-$(PENPOT_ENV):
-	@cp penpot/.env.example $@
-	@chmod 600 $@
-	@sed -i "s/^PENPOT_SECRET_KEY=$$/PENPOT_SECRET_KEY=$$(openssl rand -hex 32)/" $@
-	@echo "created $@"
+# The private repository has the name of this one plus "-penpot".
+PENPOT_REPO ?= $(patsubst %.git,%,$(shell git remote get-url origin))-penpot.git
+
+# Variables from the command line, such as BACKUP=<commit> or YES=1, reach the
+# inner make without more work: make passes them on.
+PENPOT_MAKE = $(MAKE) --no-print-directory -C "$(PENPOT_DIR)"
+
+.PHONY: penpot-clone
+penpot-clone: ## Clone the private Penpot repository into penpot/ (on a new machine)
+	@if [ -e "$(PENPOT_DIR)/.git" ]; then \
+		echo "already there: $(PENPOT_DIR)"; \
+	else \
+		git clone "$(PENPOT_REPO)" "$(PENPOT_DIR)"; \
+	fi
+
+.PHONY: penpot-check
+penpot-check:
+	@if [ ! -f "$(PENPOT_DIR)/Makefile" ]; then \
+		echo "error: no Penpot repository in $(PENPOT_DIR). Run 'make penpot-clone'." >&2; \
+		exit 1; \
+	fi
 
 .PHONY: penpot-up
-penpot-up: $(PENPOT_ENV) ## Start Penpot at http://localhost:9001
-	$(PENPOT_COMPOSE) up -d
-	@echo "Penpot: $(PENPOT_URL) (the first start takes about a minute)"
+penpot-up: penpot-check ## Start Penpot at http://localhost:9001
+	@$(PENPOT_MAKE) up
 
 .PHONY: penpot-down
-penpot-down: $(PENPOT_ENV) ## Stop Penpot (the designs stay in Docker volumes)
-	$(PENPOT_COMPOSE) down
+penpot-down: penpot-check ## Stop Penpot (the designs stay in Docker volumes)
+	@$(PENPOT_MAKE) down
 
 .PHONY: penpot-logs
-penpot-logs: $(PENPOT_ENV) ## Follow the Penpot logs
-	$(PENPOT_COMPOSE) logs -f --tail 100
+penpot-logs: penpot-check ## Follow the Penpot logs
+	@$(PENPOT_MAKE) logs
 
-# MCP (Model Context Protocol) lets an agent call tools on another program. This
-# target adds Penpot's MCP server to Claude Code (for this project only) and to
-# Codex (for all projects). The output is hidden because the URL contains the key.
-# Run it again when the key changes.
+# Claude Code saves an MCP server for one project folder. PROJECT_DIR tells the
+# inner make to register this folder, not penpot/.
 .PHONY: penpot-mcp
-penpot-mcp: $(PENPOT_ENV) ## Register Penpot's MCP server in Claude Code and Codex
-	@set -eu; \
-	key=$$(sed -n 's/^PENPOT_MCP_KEY=//p' $(PENPOT_ENV)); \
-	if [ -z "$$key" ]; then \
-		echo "error: PENPOT_MCP_KEY is empty in $(PENPOT_ENV). See penpot/README.md." >&2; \
-		exit 1; \
-	fi; \
-	url="$(PENPOT_URL)/mcp/stream?userToken=$$key"; \
-	claude mcp remove --scope local penpot >/dev/null 2>&1 || true; \
-	claude mcp add --transport http --scope local penpot "$$url" >/dev/null; \
-	codex mcp remove penpot >/dev/null 2>&1 || true; \
-	codex mcp add penpot --url "$$url" >/dev/null; \
-	echo "Registered 'penpot' in Claude Code (this project) and Codex."; \
-	echo "Start a new agent session to load it."
+penpot-mcp: penpot-check ## Register Penpot's MCP server in Claude Code and Codex
+	@$(PENPOT_MAKE) mcp PROJECT_DIR="$(CURDIR)"
 
-# Penpot keeps its data in two Docker volumes: the database (files, pages, tokens,
-# your account) and the assets folder (uploaded images and fonts). A backup needs
-# both. Each backup is one folder in penpot/backups/, which git ignores because the
-# database holds your account data.
-PENPOT_BACKUPS := penpot/backups
-
-# The files are written to a ".partial" folder first, so a failed run never looks
-# like a complete backup.
 .PHONY: penpot-backup
-penpot-backup: $(PENPOT_ENV) ## Save all Penpot data to penpot/backups/
-	@set -eu; \
-	if ! $(PENPOT_COMPOSE) exec -T penpot-postgres pg_isready -U penpot >/dev/null 2>&1; then \
-		echo "error: Penpot is not running. Run 'make penpot-up' first." >&2; \
-		exit 1; \
-	fi; \
-	dir="$(PENPOT_BACKUPS)/$$(date +%Y-%m-%d_%H%M%S)"; \
-	mkdir -p "$$dir.partial"; \
-	chmod 700 "$(PENPOT_BACKUPS)"; \
-	$(PENPOT_COMPOSE) exec -T penpot-postgres pg_dump -U penpot -Fc penpot > "$$dir.partial/db.dump"; \
-	$(PENPOT_COMPOSE) --progress quiet run --rm --no-deps -T --entrypoint tar penpot-backend \
-		-czf - -C /opt/data assets > "$$dir.partial/assets.tar.gz"; \
-	sed -n 's/^PENPOT_VERSION=//p' $(PENPOT_ENV) > "$$dir.partial/penpot-version.txt"; \
-	mv "$$dir.partial" "$$dir"; \
-	echo "saved $$dir ($$(du -sh "$$dir" | cut -f1))"
+penpot-backup: penpot-check ## Save the Penpot data and commit it in penpot/ (one commit is one backup)
+	@$(PENPOT_MAKE) backup
 
-# This deletes the current Penpot data first, so it asks before it starts. Pass
-# YES=1 to skip the question. It also works on a machine with no Penpot data at
-# all: it starts the database, loads the backup, then starts the other services.
+.PHONY: penpot-history
+penpot-history: penpot-check ## List the Penpot backup versions
+	@$(PENPOT_MAKE) history
+
 .PHONY: penpot-restore
-penpot-restore: $(PENPOT_ENV) ## Replace all Penpot data with a backup (make penpot-restore BACKUP=penpot/backups/<name>)
-	@set -eu; \
-	b="$(BACKUP)"; \
-	if [ -z "$$b" ] || [ ! -f "$$b/db.dump" ] || [ ! -f "$$b/assets.tar.gz" ]; then \
-		echo "usage: make penpot-restore BACKUP=$(PENPOT_BACKUPS)/<name>" >&2; \
-		echo "backups in $(PENPOT_BACKUPS):" >&2; \
-		ls -1 "$(PENPOT_BACKUPS)" 2>/dev/null >&2 || echo "  (none)" >&2; \
-		exit 1; \
-	fi; \
-	saved=$$(cat "$$b/penpot-version.txt" 2>/dev/null || true); \
-	now=$$(sed -n 's/^PENPOT_VERSION=//p' $(PENPOT_ENV)); \
-	if [ -n "$$saved" ] && [ "$$saved" != "$$now" ]; then \
-		echo "warning: the backup is from Penpot $$saved, and $(PENPOT_ENV) sets $$now." >&2; \
-		echo "         A newer Penpot can load an older backup. An older Penpot cannot load a newer one." >&2; \
-	fi; \
-	if [ "$(YES)" != "1" ]; then \
-		printf 'This deletes the current Penpot data and loads %s.\nType "yes" to continue: ' "$$b"; \
-		read answer; \
-		if [ "$$answer" != "yes" ]; then echo "stopped: nothing was changed"; exit 1; fi; \
-	fi; \
-	$(PENPOT_COMPOSE) up -d --wait penpot-postgres; \
-	$(PENPOT_COMPOSE) stop penpot-frontend penpot-backend penpot-exporter penpot-mcp penpot-admin-console >/dev/null 2>&1 || true; \
-	$(PENPOT_COMPOSE) exec -T penpot-postgres dropdb -U penpot --if-exists --force penpot; \
-	$(PENPOT_COMPOSE) exec -T penpot-postgres createdb -U penpot penpot; \
-	$(PENPOT_COMPOSE) exec -T penpot-postgres pg_restore -U penpot -d penpot --no-owner --exit-on-error < "$$b/db.dump"; \
-	$(PENPOT_COMPOSE) --progress quiet run --rm --no-deps -T --user 0 --entrypoint sh penpot-backend \
-		-c 'find /opt/data/assets -mindepth 1 -delete && tar -xzf - -C /opt/data' < "$$b/assets.tar.gz"; \
-	$(PENPOT_COMPOSE) up -d; \
-	echo "restored $$b"; \
-	echo "Open $(PENPOT_URL) and log in again."
+penpot-restore: penpot-check ## Replace all Penpot data with a backup (the newest, or BACKUP=<commit>)
+	@$(PENPOT_MAKE) restore
+
+.PHONY: penpot-push
+penpot-push: penpot-check ## Send the Penpot backup commits to GitHub
+	@$(PENPOT_MAKE) push
+
+.PHONY: penpot-pull
+penpot-pull: penpot-check ## Get the newest Penpot backups from GitHub
+	@$(PENPOT_MAKE) pull
 
 # ---------------------------------------------------------------------------
 # Cleanup
