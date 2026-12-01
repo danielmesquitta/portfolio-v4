@@ -53,6 +53,7 @@ mod pages;
     reason = "the #[component] props builder has pub methods"
 )]
 mod sections;
+mod today;
 
 /// Makes the server-rendered page interactive. The browser calls this once the
 /// WebAssembly file has loaded.

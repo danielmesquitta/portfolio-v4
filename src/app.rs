@@ -9,6 +9,7 @@ use leptos_router::path;
 use crate::i18n::{I18nContextProvider, Locale};
 use crate::overlays::Splash;
 use crate::pages::{HomePage, NotFoundPage};
+use crate::today::Today;
 
 /// Hides the splash screen after the first visit in a browser session. It runs
 /// in <head>, before the page paints, so a repeat visit never shows the splash.
@@ -70,6 +71,11 @@ fn analytics() -> Option<impl IntoView> {
 pub fn App() -> impl IntoView {
     // Lets components below set the title, stylesheets, and meta tags.
     provide_meta_context();
+
+    // The server reads the date and sends it inside the HTML. The browser reads
+    // that value during hydration, so both render the same year and the same
+    // years of experience.
+    provide_context(SharedValue::new(Today::now).into_inner());
 
     // Effects run only in the browser, after hydration. The attribute tells the
     // browser tests that the page is interactive.

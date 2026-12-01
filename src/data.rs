@@ -12,9 +12,6 @@ pub(crate) const LINKEDIN_POSTS_URL: &str =
     "https://www.linkedin.com/in/danielmesquitta/recent-activity/all/";
 pub(crate) const RESUME_URL: &str = "https://raw.githubusercontent.com/danielmesquitta/danielmesquitta/main/docs/Daniel%20Mesquita%20-%20Resume.pdf";
 
-/// The year of the build, set by `build.rs`.
-pub(crate) const BUILD_YEAR: &str = env!("BUILD_YEAR");
-
 /// The image that link previews show.
 pub(crate) const SHARE_IMAGE: &str = "/images/about-photo.webp";
 

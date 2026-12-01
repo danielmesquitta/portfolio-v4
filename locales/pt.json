@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Daniel Mesquita · Engenheiro backend",
-    "description": "Engenheiro backend no Reddit. Há mais de 6 anos construo APIs e microsserviços em Go, Python e TypeScript.",
+    "description": "Engenheiro backend no Reddit. Há mais de {{ years }} anos construo APIs e microsserviços em Go, Python e TypeScript.",
     "not_found_title": "Página não encontrada · Daniel Mesquita"
   },
   "nav": {
@@ -59,7 +59,7 @@
   },
   "hero": {
     "headline": "Acelero\nserviços lentos.",
-    "tagline": "Engenheiro backend no Reddit. Há mais de 6 anos construo APIs e microsserviços em Go, Python e TypeScript.",
+    "tagline": "Engenheiro backend no Reddit. Há mais de {{ years }} anos construo APIs e microsserviços em Go, Python e TypeScript.",
     "see_work": "Ver meu trabalho",
     "resume": "Currículo",
     "chart_title": "Requisições por segundo por core",

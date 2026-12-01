@@ -18,6 +18,7 @@ use crate::sections::hero::Hero;
 use crate::sections::principles::Principles;
 use crate::sections::work::Work;
 use crate::sections::writing::Writing;
+use crate::today::Today;
 
 /// Title, description, language links, and link preview tags for the home page.
 ///
@@ -26,6 +27,7 @@ use crate::sections::writing::Writing;
 #[component]
 fn HomeMeta() -> impl IntoView {
     let i18n = use_i18n();
+    let years = expect_context::<Today>().years_of_experience();
     let alternates = locale::ALL
         .into_iter()
         .map(|target| {
@@ -43,10 +45,10 @@ fn HomeMeta() -> impl IntoView {
         let current = i18n.get_locale();
         let url = format!("{SITE_URL}{}", home_path(current));
         let title = td_string!(current, meta.title);
-        let description = td_string!(current, meta.description);
+        let description = td_string!(current, meta.description, years = years);
         view! {
             <Title text=title />
-            <Meta name="description" content=description />
+            <Meta name="description" content=description.clone() />
             <Link rel="canonical" href=url.clone() />
             <Meta property="og:url" content=url />
             <Meta property="og:title" content=title />

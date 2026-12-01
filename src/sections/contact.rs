@@ -5,8 +5,9 @@ use leptos::prelude::*;
 use crate::components::site::button::{ButtonSize, ButtonVariant, button_class};
 use crate::components::site::layout::Section;
 use crate::components::site::nav::LangSwitch;
-use crate::data::{BUILD_YEAR, GITHUB_URL, LINKEDIN_URL, MAILTO, RESUME_URL};
+use crate::data::{GITHUB_URL, LINKEDIN_URL, MAILTO, RESUME_URL};
 use crate::i18n::{t, use_i18n};
+use crate::today::Today;
 
 #[component]
 pub(crate) fn Contact() -> impl IntoView {
@@ -64,6 +65,7 @@ pub(crate) fn Contact() -> impl IntoView {
 #[component]
 pub(crate) fn Footer() -> impl IntoView {
     let i18n = use_i18n();
+    let year = expect_context::<Today>().year;
 
     view! {
         // The 96 px at the bottom keep the last row above the fixed Ask AI
@@ -83,7 +85,7 @@ pub(crate) fn Footer() -> impl IntoView {
                 </div>
                 // On desktop these two lines join the row; on a phone they stack.
                 <div class="flex flex-col gap-1 type-small text-muted-foreground lg:contents">
-                    <p>{t!(i18n, footer.copyright, year = BUILD_YEAR)}</p>
+                    <p>{t!(i18n, footer.copyright, year = year)}</p>
                     <p>{t!(i18n, footer.built_with)}</p>
                 </div>
             </div>

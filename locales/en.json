@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Daniel Mesquita · Backend engineer",
-    "description": "Backend engineer at Reddit. For 6+ years I have built APIs and microservices in Go, Python, and TypeScript.",
+    "description": "Backend engineer at Reddit. For {{ years }}+ years I have built APIs and microservices in Go, Python, and TypeScript.",
     "not_found_title": "Page not found · Daniel Mesquita"
   },
   "nav": {
@@ -59,7 +59,7 @@
   },
   "hero": {
     "headline": "I make slow\nservices fast.",
-    "tagline": "Backend engineer at Reddit. For 6+ years I have built APIs and microservices in Go, Python, and TypeScript.",
+    "tagline": "Backend engineer at Reddit. For {{ years }}+ years I have built APIs and microservices in Go, Python, and TypeScript.",
     "see_work": "See my work",
     "resume": "Resume",
     "chart_title": "Requests per second per core",

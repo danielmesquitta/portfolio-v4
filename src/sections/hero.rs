@@ -7,6 +7,7 @@ use crate::components::site::layout::Section;
 use crate::data::{GITHUB_URL, LINKEDIN_URL, RESUME_URL};
 use crate::i18n::{t, use_i18n};
 use crate::locale::section_href;
+use crate::today::Today;
 
 /// Requests per second per core, before and after the rewrite.
 const PYTHON_RPS: u32 = 11;
@@ -15,6 +16,7 @@ const GO_RPS: u32 = 160;
 #[component]
 pub(crate) fn Hero() -> impl IntoView {
     let i18n = use_i18n();
+    let years = expect_context::<Today>().years_of_experience();
 
     view! {
         // The first 128 px on desktop (108 px on a phone) leave room for the
@@ -29,7 +31,7 @@ pub(crate) fn Hero() -> impl IntoView {
             </h1>
             <div class="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
                 <p class="type-lead text-muted-foreground lg:max-w-[560px]">
-                    {t!(i18n, hero.tagline)}
+                    {t!(i18n, hero.tagline, years = years)}
                 </p>
                 <div class="flex gap-3">
                     <a

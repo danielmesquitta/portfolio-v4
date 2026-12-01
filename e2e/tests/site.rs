@@ -53,6 +53,34 @@ async fn each_address_shows_its_language(
     session.close().await
 }
 
+/// The server computes the years of experience and the copyright year from
+/// today's date. The checks run after hydration, so they also prove that the
+/// browser keeps the server's numbers.
+#[rstest]
+#[case::english("/", r"For \d+\+ years")]
+#[case::portuguese("/pt", r"Há mais de \d+ anos")]
+#[case::spanish("/es", r"Desde hace más de \d+ años")]
+#[tokio::test]
+async fn the_tagline_and_the_footer_use_todays_date(
+    #[case] path: &str,
+    #[case] tagline: &str,
+) -> Result<()> {
+    let session = Session::start(Device::Desktop).await?;
+    let page = session.page();
+    session.open(path).await?;
+    expect(page.locator("#top"))
+        .to_contain_text_regex(tagline)
+        .await?;
+    let footer = page.locator("footer");
+    let year: u32 = footer
+        .evaluate("() => new Date().getUTCFullYear()", None::<()>)
+        .await?;
+    expect(footer)
+        .to_contain_text(&format!("© {year} Daniel Mesquita"))
+        .await?;
+    session.close().await
+}
+
 #[rstest]
 #[case::desktop(Device::Desktop)]
 #[case::phone(Device::Phone)]

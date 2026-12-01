@@ -22,6 +22,7 @@ use crate::data::{
     REDDIT_STACK, RESUME_URL, SITE_URL, STACK, SWORD_STACK, Tag,
 };
 use crate::i18n::{Locale, td_string};
+use crate::today::Today;
 
 /// The word the model answers, alone, for a question that is not about Daniel.
 /// The server replaces it with a fixed sentence (see `openai::MarkerFilter`).
@@ -308,10 +309,17 @@ fn rules() -> String {
 fn site_copy() -> String {
     let all: Map<String, Value> =
         serde_json::from_str(SITE_COPY).expect("locales/en.json is a JSON object");
-    let content: Map<String, Value> = all
+    let mut content: Map<String, Value> = all
         .into_iter()
         .filter(|(key, _)| CONTENT_KEYS.contains(&key.as_str()))
         .collect();
+    // The tagline has a slot for the years of experience. Fill it, so the
+    // model reads the number and not the slot.
+    let years = Today::now().years_of_experience();
+    if let Some(hero) = content.get_mut("hero").and_then(Value::as_object_mut) {
+        let tagline = td_string!(Locale::en, hero.tagline, years = years);
+        hero.insert("tagline".to_owned(), Value::String(tagline));
+    }
     serde_json::to_string_pretty(&content).expect("a JSON object of text always serializes")
 }
 
@@ -429,6 +437,14 @@ mod tests {
                 "interface text {label:?} in the copy"
             );
         }
+    }
+
+    #[test]
+    fn the_site_copy_states_the_years_of_experience() {
+        let copy = site_copy();
+        let years = Today::now().years_of_experience();
+        assert!(copy.contains(&format!("For {years}+ years")));
+        assert!(!copy.contains("{{ years }}"), "the slot reached the prompt");
     }
 
     #[test]
