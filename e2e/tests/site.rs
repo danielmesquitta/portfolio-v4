@@ -290,7 +290,9 @@ async fn ask_ai_streams_answers_remembers_the_conversation_and_blocks_other_topi
         page.get_by_role(AriaRole::Button, Some(named("Open the menu")))
             .click(None)
             .await?;
-        page.get_by_role(AriaRole::Button, Some(named("Ask AI")))
+        // The menu's own button, not the fixed one behind the menu.
+        page.get_by_role(AriaRole::Dialog, Some(named("Main")))
+            .get_by_role(AriaRole::Button, Some(named("Ask AI")))
             .click(None)
             .await?;
     } else {
@@ -330,6 +332,71 @@ async fn ask_ai_streams_answers_remembers_the_conversation_and_blocks_other_topi
         .to_contain_text("I can only answer questions about Daniel's work and background.")
         .await?;
     expect(log).not().to_contain_text("OFF_TOPIC").await?;
+    session.close().await
+}
+
+/// The Ask AI button is fixed to the window. The footer leaves room under its
+/// last row, so the button covers no footer link or text at the end of the page.
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn the_ask_ai_button_stays_in_view_and_opens_the_panel(#[case] device: Device) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    session.open("/").await?;
+    let button = page.get_by_role(AriaRole::Button, Some(named("Ask AI")));
+    expect(button.clone()).to_be_visible().await?;
+
+    // "instant", because the page scrolls smoothly when motion is allowed.
+    let at_the_end: bool = page
+        .evaluate(
+            "() => {
+                const height = document.documentElement.scrollHeight;
+                window.scrollTo({ top: height, behavior: 'instant' });
+                return window.scrollY + window.innerHeight >= height - 1;
+            }",
+            None::<&()>,
+        )
+        .await?;
+    assert!(at_the_end, "the page did not scroll to its end");
+    let in_window: bool = button
+        .evaluate(
+            "(el) => {
+                const box = el.getBoundingClientRect();
+                return box.top >= 0 && box.left >= 0
+                    && box.bottom <= window.innerHeight && box.right <= window.innerWidth;
+            }",
+            None::<()>,
+        )
+        .await?;
+    assert!(
+        in_window,
+        "the button left the window at the end of the page"
+    );
+    let covered: Vec<String> = button
+        .evaluate(
+            "(el) => {
+                const button = el.getBoundingClientRect();
+                return [...document.querySelectorAll('footer a, footer p')]
+                    .filter((part) => {
+                        const box = part.getBoundingClientRect();
+                        return box.left < button.right && box.right > button.left
+                            && box.top < button.bottom && box.bottom > button.top;
+                    })
+                    .map((part) => part.textContent);
+            }",
+            None::<()>,
+        )
+        .await?;
+    assert!(covered.is_empty(), "the button covers {covered:?}");
+
+    button.click(None).await?;
+    let panel = page.get_by_role(AriaRole::Dialog, Some(named("Ask about my work")));
+    expect(panel.clone()).to_be_visible().await?;
+    page.keyboard().press("Escape", None).await?;
+    expect(panel).to_be_hidden().await?;
+    expect(button).to_be_visible().await?;
     session.close().await
 }
 

@@ -66,7 +66,9 @@ pub(crate) fn Footer() -> impl IntoView {
     let i18n = use_i18n();
 
     view! {
-        <footer class="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-5 py-10 lg:gap-10 lg:px-20">
+        // The 96 px at the bottom keep the last row above the fixed Ask AI
+        // button, which would cover the language links.
+        <footer class="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-5 pt-10 pb-24 lg:gap-10 lg:px-20">
             <hr class="border-t" />
             <p aria-hidden="true" class="type-wordmark lg:whitespace-nowrap">"Daniel Mesquita"</p>
             <div class="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between lg:gap-6">

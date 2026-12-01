@@ -1,5 +1,6 @@
-//! Ask AI: a chat panel. It slides in from the right on desktop and covers the
-//! screen on a phone.
+//! Ask AI: a chat panel and the button that opens it. The panel slides in from
+//! the right on desktop and covers the screen on a phone. The button stays at
+//! the bottom right of the window.
 
 use futures::StreamExt;
 use leptos::ev;
@@ -166,6 +167,32 @@ fn Composer(
                 {t!(i18n, ask_ai.send)}
             </button>
         </form>
+    }
+}
+
+/// The button that opens the panel. It stays at the bottom right of the window.
+///
+/// Desktop: a pill with the icon and the label. Phone: a round button with the
+/// icon only, so the label is also the `aria-label`.
+///
+/// It needs no code to hide while an overlay is open: the browser draws a
+/// modal `<dialog>` and its dark layer above the rest of the page.
+#[component]
+pub(crate) fn AskAiButton() -> impl IntoView {
+    let i18n = use_i18n();
+    let overlay = use_overlay();
+
+    view! {
+        <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-label=move || t_string!(i18n, quick_menu.ask_ai)
+            on:click=move |_| overlay.open(Overlay::AskAi)
+            class="fixed right-5 bottom-5 z-40 inline-flex size-12 items-center justify-center gap-2 rounded-full border bg-card transition-colors hover:bg-secondary lg:right-6 lg:bottom-6 lg:w-auto lg:pr-5 lg:pl-4"
+        >
+            <Icon name=IconName::MessageCircle class="size-6 text-primary lg:size-5" />
+            <span class="hidden type-label-lg lg:inline">{t!(i18n, quick_menu.ask_ai)}</span>
+        </button>
     }
 }
 

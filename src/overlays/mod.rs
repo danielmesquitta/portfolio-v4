@@ -12,13 +12,14 @@ use leptos_use::{use_document, use_event_listener};
 use crate::components::site::modal::{OpenOverlay, Overlay};
 use crate::components::site::nav::NavPill;
 use crate::i18n::{t, use_i18n};
-use ask_ai::AskAi;
+use ask_ai::{AskAi, AskAiButton};
 use phone_menu::PhoneMenu;
 use quick_menu::QuickMenu;
 use terminal::Terminal;
 
 /// Everything around the page content: the skip link, the navigation pill,
-/// the overlays, and the ⌘K / Ctrl+K shortcut. Every page renders it once.
+/// the Ask AI button, the overlays, and the ⌘K / Ctrl+K shortcut. Every page
+/// renders it once.
 #[component]
 pub(crate) fn SiteChrome() -> impl IntoView {
     let i18n = use_i18n();
@@ -46,6 +47,7 @@ pub(crate) fn SiteChrome() -> impl IntoView {
             {t!(i18n, nav.skip)}
         </a>
         <NavPill />
+        <AskAiButton />
         <QuickMenu />
         <Terminal />
         <AskAi />
