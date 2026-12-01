@@ -76,6 +76,12 @@ pub(crate) fn HomePage() -> impl IntoView {
         <Html attr:lang=move || locale::tag(i18n.get_locale()) />
         <HomeMeta />
         <SiteChrome />
+        // The page progress line. CSS grows it from the left as the reader
+        // scrolls (`scroll-progress` in style/tailwind.css).
+        <div
+            aria-hidden="true"
+            class="scroll-progress pointer-events-none fixed inset-x-0 top-0 z-40 h-0.5 origin-left bg-primary"
+        ></div>
         <main id="main">
             <Hero />
             <Belief />

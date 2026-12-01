@@ -1,5 +1,13 @@
 //! Turns a `Locale` into URLs, names, dates, and numbers.
 
+use std::time::Duration;
+
+use leptos::prelude::*;
+use leptos::wasm_bindgen::closure::Closure;
+use leptos::wasm_bindgen::{JsCast, JsValue};
+use leptos::web_sys::js_sys;
+use leptos_i18n::I18nContext;
+
 use crate::i18n::{Locale, td_string};
 
 /// Every locale, in the order the language switches show them.
@@ -41,6 +49,58 @@ pub(crate) fn switch_href(locale: Locale) -> &'static str {
         Locale::pt => "/pt",
         Locale::es => "/es",
     }
+}
+
+/// Changes the language of the page in place. Call it in the browser only.
+///
+/// Where the browser can, the old text fades into the new text. Without that,
+/// and with reduced motion, the text changes at once.
+pub(crate) fn switch_locale(i18n: I18nContext<Locale>, target: Locale) {
+    let update = move || i18n.set_locale(target);
+    if !in_view_transition(update) {
+        update();
+    }
+}
+
+/// Runs `update` inside a view transition: the browser takes a picture of the
+/// page, runs `update`, and fades the picture into the new page.
+///
+/// Returns false, without a call to `update`, when the reader asked for reduced
+/// motion or the browser has no `document.startViewTransition`.
+fn in_view_transition(update: impl FnOnce() + 'static) -> bool {
+    let reduced_motion = window()
+        .match_media("(prefers-reduced-motion: reduce)")
+        .ok()
+        .flatten()
+        .is_some_and(|query| query.matches());
+    if reduced_motion {
+        return false;
+    }
+    // `web_sys` has this function behind an unstable flag only, so look it up
+    // by name.
+    let document = document();
+    let start = js_sys::Reflect::get(&document, &JsValue::from_str("startViewTransition"))
+        .ok()
+        .and_then(|start| start.dyn_into::<js_sys::Function>().ok());
+    let Some(start) = start else { return false };
+
+    // The browser waits for the promise before it takes the picture of the new
+    // page. Leptos writes the new text to the page a moment after `update`
+    // returns, so the promise resolves one timer tick later. A timer, not an
+    // animation frame: the browser draws no frame while it waits.
+    let callback = Closure::once_into_js(move || {
+        update();
+        js_sys::Promise::new(&mut |resolve, _reject| {
+            set_timeout(
+                move || {
+                    // Fails only when `resolve` is not a function.
+                    let _ = resolve.call0(&JsValue::NULL);
+                },
+                Duration::ZERO,
+            );
+        })
+    });
+    start.call1(&document, &callback).is_ok()
 }
 
 /// The language tag for `lang` and `hreflang` attributes.

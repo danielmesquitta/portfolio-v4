@@ -5,6 +5,8 @@ use leptos::prelude::*;
 use leptos_use::{UseIntersectionObserverOptions, use_intersection_observer_with_options};
 use tw_merge::tw_merge;
 
+use super::reveal::reveal;
+
 /// The ground of a section. Paper flips the color tokens to the white set.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Ground {
@@ -74,21 +76,69 @@ pub(crate) fn Section(
 
 /// The five thin vertical lines behind each desktop section: the two edges of
 /// the content column and the middle of each gap in its four-column grid.
+///
+/// They draw from the top, one after the other, when the section scrolls into
+/// view (`grid-line` in style/tailwind.css).
 #[component]
 pub(crate) fn GridLines() -> impl IntoView {
     view! {
         <div
+            use:reveal
             aria-hidden="true"
             class="pointer-events-none absolute inset-0 mx-auto hidden w-full max-w-[1440px] px-20 lg:block"
         >
             <div class="relative h-full">
-                <span class="absolute inset-y-0 left-0 w-px bg-grid-line"></span>
-                <span class="absolute inset-y-0 left-[calc((100%-72px)/4+12px)] w-px bg-grid-line"></span>
-                <span class="absolute inset-y-0 left-1/2 w-px bg-grid-line"></span>
-                <span class="absolute inset-y-0 left-[calc((100%-72px)*3/4+60px)] w-px bg-grid-line"></span>
-                <span class="absolute inset-y-0 right-0 w-px bg-grid-line"></span>
+                <span class="grid-line absolute inset-y-0 left-0 w-px origin-top bg-grid-line [--i:0]"></span>
+                <span class="grid-line absolute inset-y-0 left-[calc((100%-72px)/4+12px)] w-px origin-top bg-grid-line [--i:1]"></span>
+                <span class="grid-line absolute inset-y-0 left-1/2 w-px origin-top bg-grid-line [--i:2]"></span>
+                <span class="grid-line absolute inset-y-0 left-[calc((100%-72px)*3/4+60px)] w-px origin-top bg-grid-line [--i:3]"></span>
+                <span class="grid-line absolute inset-y-0 right-0 w-px origin-top bg-grid-line [--i:4]"></span>
             </div>
         </div>
+    }
+}
+
+/// Splits a headline at the line breaks in its translation.
+pub(crate) fn split_lines(text: &str) -> Vec<&str> {
+    text.split('\n').collect()
+}
+
+/// A big headline, one masked box per line, so each line can rise from behind
+/// the bottom edge of its box (`line` and `line-inner` in style/tailwind.css).
+///
+/// The parent decides when the lines rise: class `intro-lines` plays them at
+/// page load, and `use:reveal` plays them when the headline scrolls into view.
+///
+/// The boxes are keyed by line number. A change of language replaces the text
+/// inside them and keeps the boxes, so the animation does not play again.
+#[component]
+pub(crate) fn Lines(#[prop(into)] text: Signal<String>) -> impl IntoView {
+    let count = Memo::new(move |_| text.with(|text| split_lines(text).len()));
+    let line = move |index: usize| {
+        text.with(|text| {
+            split_lines(text)
+                .get(index)
+                .map_or_else(String::new, ToString::to_string)
+        })
+    };
+
+    view! {
+        <For
+            each=move || 0..count.get()
+            key=|index| *index
+            children=move |index| {
+                view! {
+                    <span class="line">
+                        <span class="line-inner" style=format!("--i: {index}")>
+                            {move || line(index)}
+                        </span>
+                    </span>
+                    // The boxes are blocks, so this space never shows. It keeps
+                    // the words apart in the name that screen readers announce.
+                    " "
+                }
+            }
+        />
     }
 }
 
@@ -96,12 +146,31 @@ pub(crate) fn GridLines() -> impl IntoView {
 #[component]
 pub(crate) fn SectionLabel(
     #[prop(optional)] id: Option<&'static str>,
+    #[prop(optional)] class: &'static str,
     children: Children,
 ) -> impl IntoView {
     view! {
-        <p id=id class="flex items-center gap-3 type-label-lg">
+        <p id=id class=format!("flex items-center gap-3 type-label-lg {class}")>
             <span aria-hidden="true" class="size-2 bg-primary"></span>
             {children()}
         </p>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_headline_splits_at_its_line_breaks() {
+        assert_eq!(
+            split_lines("I make slow\nservices fast."),
+            ["I make slow", "services fast."]
+        );
+    }
+
+    #[test]
+    fn a_headline_without_a_break_is_one_line() {
+        assert_eq!(split_lines("Write to me."), ["Write to me."]);
     }
 }

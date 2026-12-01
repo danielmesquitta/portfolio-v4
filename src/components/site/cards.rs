@@ -4,6 +4,7 @@ use leptos::prelude::*;
 use tw_merge::tw_merge;
 
 use super::icon::{Icon, IconName};
+use super::reveal::reveal;
 use crate::components::ui::badge::{Badge, BadgeSize, BadgeVariant};
 use crate::components::ui::card::Card;
 use crate::i18n::{t, use_i18n};
@@ -73,6 +74,10 @@ fn Fact(#[prop(into)] term: ViewFn, #[prop(into)] text: Signal<String>) -> impl 
 /// desktop, the image on top on a phone.
 ///
 /// `index` and `count` place the card in the deck, which scales covered cards.
+///
+/// When the card scrolls into view its text rises and its image settles from
+/// 104 %. Both classes sit on children: the `<li>` already has an animation of
+/// its own (`deck-card`), and an element can run only one `animation` rule.
 #[component]
 pub(crate) fn WorkCard(
     text: WorkText,
@@ -95,11 +100,14 @@ pub(crate) fn WorkCard(
     // down to fit instead of stretching the row past the card's bottom edge.
     view! {
         <li
+            use:reveal
             class=format!("lg:motion-safe:sticky lg:top-[104px] {deck_class}")
             style=format!("--i: {index}; --n: {count}")
         >
             <Card class="gap-0 overflow-hidden rounded-xl py-0 shadow-none lg:grid lg:h-[640px] lg:grid-cols-[minmax(0,13fr)_minmax(0,19fr)] lg:grid-rows-[minmax(0,1fr)]">
-                <article class="order-2 flex flex-col gap-6 p-5 lg:order-1 lg:justify-between lg:gap-8 lg:p-10">
+                // `--i` on the `<li>` is the place in the deck. The children
+                // set their own, which is the order of their entrance.
+                <article class="rise order-2 flex flex-col gap-6 p-5 [--i:1] lg:order-1 lg:justify-between lg:gap-8 lg:p-10">
                     <header class="flex flex-col gap-3 lg:gap-4">
                         <div class="flex flex-col gap-1 type-small">
                             <p class="text-primary">{text.meta}</p>
@@ -123,7 +131,7 @@ pub(crate) fn WorkCard(
                         height=image_height
                         loading="lazy"
                         decoding="async"
-                        class="h-auto max-h-full w-auto max-w-full rounded-md object-contain lg:rounded-lg"
+                        class="zoom h-auto max-h-full w-auto max-w-full rounded-md object-contain [--i:0] lg:rounded-lg"
                     />
                 </div>
             </Card>
@@ -132,7 +140,10 @@ pub(crate) fn WorkCard(
 }
 
 /// One degree or course row in the Education section. The school name turns
-/// blue while the pointer is on the row.
+/// blue and moves a little to the right while the pointer is on the row.
+///
+/// When the row scrolls into view its rule grows from the left and its text
+/// rises.
 #[component]
 pub(crate) fn EducationRow(
     #[prop(into)] date: Signal<String>,
@@ -156,10 +167,13 @@ pub(crate) fn EducationRow(
                     href=url
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="inline-flex w-fit items-center gap-1 type-label underline underline-offset-4"
+                    class="group/link inline-flex w-fit items-center gap-1 type-label underline underline-offset-4"
                 >
                     {t!(i18n, education.certificate)}
-                    <Icon name=IconName::ArrowUpRight class="size-3.5" />
+                    <Icon
+                        name=IconName::ArrowUpRight
+                        class="size-3.5 transition-transform motion-safe:group-hover/link:translate-x-0.5 motion-safe:group-hover/link:-translate-y-0.5"
+                    />
                 </a>
             }
                 .into_any(),
@@ -168,10 +182,10 @@ pub(crate) fn EducationRow(
     };
 
     view! {
-        <li class="group border-t">
-            <div class="flex flex-col gap-3 py-6 lg:grid lg:grid-cols-[193fr_302fr_302fr_411fr] lg:gap-6 lg:py-8">
+        <li use:reveal class="rule-draw group">
+            <div class="rise flex flex-col gap-3 py-6 lg:grid lg:grid-cols-[193fr_302fr_302fr_411fr] lg:gap-6 lg:py-8">
                 <p class="type-small text-muted-foreground">{date}</p>
-                <div class="flex items-center gap-3 lg:gap-4">
+                <div class="flex items-center gap-3 transition-transform duration-300 ease-out-quart lg:gap-4 motion-safe:group-hover:translate-x-1">
                     <img
                         src=logo
                         alt=""
@@ -194,8 +208,13 @@ pub(crate) fn EducationRow(
 }
 
 /// One LinkedIn post in the Writing carousel. The whole card is the link.
+///
+/// `index` is the place in the carousel. The cards rise one after the other
+/// when the carousel scrolls into view. The first three fill a desktop window,
+/// so later cards do not wait longer than the third.
 #[component]
 pub(crate) fn PostCard(
+    index: usize,
     title: &'static str,
     url: &'static str,
     cover: &'static str,
@@ -209,7 +228,7 @@ pub(crate) fn PostCard(
     let i18n = use_i18n();
 
     view! {
-        <li class="w-[280px] shrink-0 snap-start lg:w-[410px]">
+        <li class="rise w-[280px] shrink-0 snap-start lg:w-[410px]" style=format!("--i: {}", index.min(3))>
             <a
                 href=url
                 target="_blank"
@@ -226,8 +245,11 @@ pub(crate) fn PostCard(
                         decoding="async"
                         class="size-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-[1.02]"
                     />
-                    <span class="absolute top-4 right-4 inline-flex size-9 items-center justify-center rounded-full bg-background lg:size-10">
-                        <Icon name=IconName::ArrowUpRight class="size-4 lg:size-[18px]" />
+                    <span class="absolute top-4 right-4 inline-flex size-9 items-center justify-center rounded-full bg-background transition-colors group-hover:bg-primary group-hover:text-primary-foreground lg:size-10">
+                        <Icon
+                            name=IconName::ArrowUpRight
+                            class="size-4 transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5 lg:size-[18px]"
+                        />
                     </span>
                 </div>
                 <div class="flex items-center gap-4 lg:gap-5">

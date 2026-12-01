@@ -5,17 +5,24 @@ use tw_merge::tw_merge;
 
 use crate::components::site::cards::TagList;
 use crate::components::site::layout::{Ground, Section};
+use crate::components::site::reveal::reveal;
 use crate::data::STACK;
 use crate::i18n::{t, t_string, use_i18n};
 
-/// One rounded tile of the bento grid.
+/// One rounded tile of the bento grid. It rises when it scrolls into view. A
+/// `lg:[--i:1]` in `class` delays it, so a desktop row enters from left to right.
 #[component]
 fn Tile(#[prop(optional, into)] class: String, children: Children) -> impl IntoView {
     view! {
-        <div class=tw_merge!(
-            "flex flex-col gap-8 rounded-lg bg-card p-6 lg:justify-between lg:gap-6 lg:p-8",
-            class
-        )>{children()}</div>
+        <div
+            use:reveal
+            class=tw_merge!(
+                "rise flex flex-col gap-8 rounded-lg bg-card p-6 lg:justify-between lg:gap-6 lg:p-8",
+                class
+            )
+        >
+            {children()}
+        </div>
     }
 }
 
@@ -43,11 +50,16 @@ pub(crate) fn About() -> impl IntoView {
 
     view! {
         <Section id="about" ground=Ground::Paper labelledby="about-heading">
-            <h2 id="about-heading" class="type-display">{t!(i18n, about.heading)}</h2>
+            <h2 use:reveal id="about-heading" class="rise type-display">
+                {t!(i18n, about.heading)}
+            </h2>
             // Phone: one column, in reading order. Desktop: a 4 × 3 grid. The
             // photo spans two rows, the bio two columns, Teaching the full row.
             <div class="grid gap-4 lg:grid-cols-4 lg:grid-rows-[repeat(3,minmax(280px,auto))] lg:gap-6">
-                <div class="aspect-square overflow-hidden rounded-lg bg-card lg:row-span-2 lg:aspect-auto">
+                <div
+                    use:reveal
+                    class="rise aspect-square overflow-hidden rounded-lg bg-card lg:row-span-2 lg:aspect-auto"
+                >
                     <img
                         src="/images/about-photo.webp"
                         alt=move || t_string!(i18n, about.photo_alt)
@@ -58,17 +70,17 @@ pub(crate) fn About() -> impl IntoView {
                         class="size-full object-cover"
                     />
                 </div>
-                <Tile class="lg:col-span-2 lg:justify-end">
+                <Tile class="lg:col-span-2 lg:justify-end lg:[--i:1]">
                     <p class="type-body lg:type-lead">{t!(i18n, about.bio)}</p>
                 </Tile>
-                <Tile class="ground-dark bg-background text-foreground lg:col-start-4 lg:row-start-1">
+                <Tile class="ground-dark bg-background text-foreground lg:col-start-4 lg:row-start-1 lg:[--i:3]">
                     <TileName>{t!(i18n, about.now)}</TileName>
                     <div class="flex flex-col gap-2 lg:gap-4">
                         <p class="type-label-lg">{t!(i18n, about.now_role)}</p>
                         <p class="type-small text-muted-foreground">{t!(i18n, about.now_study)}</p>
                     </div>
                 </Tile>
-                <Tile class="lg:col-start-2 lg:row-start-2">
+                <Tile class="lg:col-start-2 lg:row-start-2 lg:[--i:1]">
                     <TileName>{t!(i18n, about.languages)}</TileName>
                     <dl class="flex flex-col gap-3">
                         <LanguageRow
@@ -85,14 +97,14 @@ pub(crate) fn About() -> impl IntoView {
                         />
                     </dl>
                 </Tile>
-                <Tile class="lg:col-start-3 lg:row-start-2">
+                <Tile class="lg:col-start-3 lg:row-start-2 lg:[--i:2]">
                     <TileName>{t!(i18n, about.location)}</TileName>
                     <div class="flex flex-col gap-2">
                         <p class="type-heading">{t!(i18n, about.country)}</p>
                         <p class="type-small text-muted-foreground">{t!(i18n, about.remote_since)}</p>
                     </div>
                 </Tile>
-                <Tile class="lg:col-start-4 lg:row-start-2">
+                <Tile class="lg:col-start-4 lg:row-start-2 lg:[--i:3]">
                     <TileName>{t!(i18n, about.stack)}</TileName>
                     <TagList tags=stack />
                 </Tile>

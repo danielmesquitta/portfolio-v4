@@ -4,6 +4,7 @@ use leptos::prelude::*;
 
 use crate::components::site::count_up::CountUp;
 use crate::components::site::layout::{Section, SectionLabel};
+use crate::components::site::reveal::reveal;
 use crate::i18n::{t, t_string, use_i18n};
 
 /// Whether a number uses the accent color.
@@ -15,22 +16,27 @@ enum Tone {
 }
 
 /// A big number over a short line, with a rule above.
+///
+/// When it scrolls into view the rule grows from the left and the text rises.
+/// `class` sets the place in the desktop row (`lg:[--i:1]`), which delays the
+/// entrance, so the four numbers enter from left to right.
 #[component]
 fn StatNumber(
     #[prop(into)] value: Signal<String>,
     #[prop(into)] label: Signal<String>,
     #[prop(optional)] tone: Tone,
+    #[prop(optional)] class: &'static str,
 ) -> impl IntoView {
     let tone_class = match tone {
         Tone::Plain => "",
         Tone::Accent => "text-primary",
     };
     view! {
-        <li class="flex flex-col gap-3 border-t pt-3 lg:gap-4 lg:pt-4">
-            <p class=format!("type-stat {tone_class}")>
+        <li use:reveal class=format!("rule-draw flex flex-col gap-3 pt-3 lg:gap-4 lg:pt-4 {class}")>
+            <p class=format!("rise type-stat {tone_class}")>
                 <CountUp value=value />
             </p>
-            <p class="type-body text-muted-foreground lg:max-w-[260px]">{label}</p>
+            <p class="rise type-body text-muted-foreground lg:max-w-[260px]">{label}</p>
         </li>
     }
 }
@@ -41,13 +47,16 @@ pub(crate) fn Belief() -> impl IntoView {
 
     view! {
         <Section labelledby="belief-heading">
-            <div class="flex flex-col gap-6 lg:gap-8">
-                <SectionLabel>{t!(i18n, belief.label)}</SectionLabel>
+            <div use:reveal class="flex flex-col gap-6 lg:gap-8">
+                <SectionLabel class="rise">{t!(i18n, belief.label)}</SectionLabel>
                 // The line break is for desktop only. A phone wraps the line.
-                <h2 id="belief-heading" class="type-display lg:max-w-[960px] lg:whitespace-pre-line">
+                <h2
+                    id="belief-heading"
+                    class="rise type-display [--i:1] lg:max-w-[960px] lg:whitespace-pre-line"
+                >
                     {t!(i18n, belief.statement)}
                 </h2>
-                <p class="type-lead text-muted-foreground lg:max-w-[520px]">
+                <p class="rise type-lead text-muted-foreground [--i:2] lg:max-w-[520px]">
                     {t!(i18n, belief.method)}
                 </p>
             </div>
@@ -60,14 +69,17 @@ pub(crate) fn Belief() -> impl IntoView {
                     value=move || t_string!(i18n, belief.savings_value)
                     label=move || t_string!(i18n, belief.savings_label)
                     tone=Tone::Accent
+                    class="lg:[--i:1]"
                 />
                 <StatNumber
                     value=move || t_string!(i18n, belief.cost_value)
                     label=move || t_string!(i18n, belief.cost_label)
+                    class="lg:[--i:2]"
                 />
                 <StatNumber
                     value=move || t_string!(i18n, belief.requests_value)
                     label=move || t_string!(i18n, belief.requests_label)
+                    class="lg:[--i:3]"
                 />
             </ul>
         </Section>

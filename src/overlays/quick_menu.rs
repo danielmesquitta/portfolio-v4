@@ -12,7 +12,7 @@ use crate::components::ui::kbd::Kbd;
 use crate::components::ui::separator::Separator;
 use crate::data::{EMAIL, RESUME_URL};
 use crate::i18n::{Locale, t, t_string, td_string, use_i18n};
-use crate::locale::{self, section_href};
+use crate::locale::{self, section_href, switch_locale};
 
 /// What an item does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -344,7 +344,7 @@ pub(crate) fn QuickMenu() -> impl IntoView {
         Action::AskAi => overlay.open(Overlay::AskAi),
         Action::SwitchTo(locale) => {
             overlay.close();
-            i18n.set_locale(locale);
+            switch_locale(i18n, locale);
         }
     });
 

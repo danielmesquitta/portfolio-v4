@@ -7,3 +7,4 @@ pub(crate) mod icon;
 pub(crate) mod layout;
 pub(crate) mod modal;
 pub(crate) mod nav;
+pub(crate) mod reveal;

@@ -11,6 +11,7 @@ use crate::components::site::button::{ButtonSize, ButtonVariant, button_class};
 use crate::components::site::cards::PostCard;
 use crate::components::site::icon::{Icon, IconName};
 use crate::components::site::layout::Section;
+use crate::components::site::reveal::reveal;
 use crate::data::{LINKEDIN_POSTS_URL, POSTS};
 use crate::i18n::{t, t_string, use_i18n};
 use crate::locale::{MonthStyle, group_digits, month_year};
@@ -67,7 +68,8 @@ fn CarouselControls(
             if off {
                 "border-border opacity-50 pointer-events-none"
             } else {
-                ""
+                // `group` lets the arrow icon move under the pointer.
+                "group"
             },
         )
     };
@@ -94,7 +96,10 @@ fn CarouselControls(
                         on:click=move |_| on_back.run(())
                         class=move || arrow_class(at_start.get())
                     >
-                        <Icon name=IconName::ArrowLeft class="size-5" />
+                        <Icon
+                            name=IconName::ArrowLeft
+                            class="size-5 transition-transform motion-safe:group-hover:-translate-x-0.5"
+                        />
                     </button>
                     <button
                         type="button"
@@ -103,7 +108,10 @@ fn CarouselControls(
                         on:click=move |_| on_forward.run(())
                         class=move || arrow_class(at_end.get())
                     >
-                        <Icon name=IconName::ArrowRight class="size-5" />
+                        <Icon
+                            name=IconName::ArrowRight
+                            class="size-5 transition-transform motion-safe:group-hover:translate-x-0.5"
+                        />
                     </button>
                 </div>
             </div>
@@ -177,11 +185,13 @@ fn PostCarousel() -> impl IntoView {
 
     let cards = POSTS
         .iter()
-        .map(|post| {
+        .enumerate()
+        .map(|(index, post)| {
             let post = *post;
             let date = move |style| month_year(i18n.get_locale(), post.year, post.month, style);
             view! {
                 <PostCard
+                    index=index
                     title=post.title
                     url=post.url
                     cover=post.cover
@@ -202,6 +212,7 @@ fn PostCarousel() -> impl IntoView {
             // (`sr-only` is absolutely positioned), so it clips them too.
             <ul
                 node_ref=track
+                use:reveal
                 class="relative -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 [scrollbar-width:none] lg:-mx-20 lg:scroll-px-20 lg:gap-6 lg:px-20"
             >
                 {cards}
@@ -223,9 +234,12 @@ pub(crate) fn Writing() -> impl IntoView {
 
     view! {
         <Section id="writing" labelledby="writing-heading">
-            <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
-                <h2 id="writing-heading" class="type-display">{t!(i18n, writing.heading)}</h2>
-                <p class="type-lead text-muted-foreground lg:max-w-[410px]">
+            <div
+                use:reveal
+                class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-12"
+            >
+                <h2 id="writing-heading" class="rise type-display">{t!(i18n, writing.heading)}</h2>
+                <p class="rise type-lead text-muted-foreground [--i:1] lg:max-w-[410px]">
                     {t!(i18n, writing.intro)}
                 </p>
             </div>

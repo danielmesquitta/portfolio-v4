@@ -4,6 +4,7 @@ use leptos::prelude::*;
 
 use crate::components::site::cards::{WorkCard, WorkText};
 use crate::components::site::layout::Section;
+use crate::components::site::reveal::reveal;
 use crate::data::{FLOWLAB_STACK, MOSS_STACK, REDDIT_STACK, SWORD_STACK};
 use crate::i18n::{t, t_string, use_i18n};
 
@@ -63,9 +64,14 @@ pub(crate) fn Work() -> impl IntoView {
 
     view! {
         <Section id="work" labelledby="work-heading">
-            <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
-                <h2 id="work-heading" class="type-display">{t!(i18n, work.heading)}</h2>
-                <p class="type-lead text-muted-foreground lg:max-w-[410px]">{t!(i18n, work.intro)}</p>
+            <div
+                use:reveal
+                class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-12"
+            >
+                <h2 id="work-heading" class="rise type-display">{t!(i18n, work.heading)}</h2>
+                <p class="rise type-lead text-muted-foreground [--i:1] lg:max-w-[410px]">
+                    {t!(i18n, work.intro)}
+                </p>
             </div>
             <ol class="deck flex flex-col gap-4 lg:gap-6">
                 <WorkCard

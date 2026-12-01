@@ -3,10 +3,11 @@
 use leptos::prelude::*;
 
 use crate::components::site::button::{ButtonSize, ButtonVariant, button_class};
-use crate::components::site::layout::Section;
+use crate::components::site::layout::{Lines, Section};
 use crate::components::site::nav::LangSwitch;
+use crate::components::site::reveal::reveal;
 use crate::data::{GITHUB_URL, LINKEDIN_URL, MAILTO, RESUME_URL};
-use crate::i18n::{t, use_i18n};
+use crate::i18n::{t, t_string, use_i18n};
 use crate::today::Today;
 
 #[component]
@@ -16,13 +17,21 @@ pub(crate) fn Contact() -> impl IntoView {
 
     view! {
         <Section id="contact" labelledby="contact-heading" class="gap-8 lg:gap-12">
-            // The translation has a line break for phones. Desktop shows one line.
-            <h2 id="contact-heading" class="type-hero max-lg:whitespace-pre-line">
-                {t!(i18n, contact.heading)}
+            // The translation has a line break for phones. Desktop puts the
+            // lines in one row, with the width of a space between them. The
+            // lines rise the same way as the hero headline, so the page ends
+            // the way it starts.
+            <h2 use:reveal id="contact-heading" class="type-hero lg:flex lg:flex-wrap lg:gap-x-[0.2em]">
+                <Lines text=Signal::derive(move || t_string!(i18n, contact.heading).to_string()) />
             </h2>
-            <div class="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
-                <p class="type-lead text-muted-foreground lg:max-w-[560px]">{t!(i18n, contact.text)}</p>
-                <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div
+                use:reveal
+                class="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between lg:gap-12"
+            >
+                <p class="rise type-lead text-muted-foreground lg:max-w-[560px]">
+                    {t!(i18n, contact.text)}
+                </p>
+                <div class="rise flex flex-col gap-3 [--i:1] lg:flex-row lg:items-center">
                     <a
                         href=MAILTO
                         class=button_class(ButtonVariant::Default, ButtonSize::Pill, "w-full lg:w-auto")
@@ -72,13 +81,18 @@ pub(crate) fn Footer() -> impl IntoView {
         // button, which would cover the language links.
         <footer class="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-5 pt-10 pb-24 lg:gap-10 lg:px-20">
             <hr class="border-t" />
-            <p aria-hidden="true" class="type-wordmark lg:whitespace-nowrap">"Daniel Mesquita"</p>
+            // The name rises from behind the bottom edge of its box.
+            <p use:reveal aria-hidden="true" class="type-wordmark lg:whitespace-nowrap">
+                <span class="line">
+                    <span class="line-inner">"Daniel Mesquita"</span>
+                </span>
+            </p>
             <div class="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
                 <div class="order-first flex items-center gap-6 type-label lg:order-last">
-                    <a href=GITHUB_URL target="_blank" rel="noopener noreferrer">
+                    <a href=GITHUB_URL target="_blank" rel="noopener noreferrer" class="link-grow">
                         "GitHub"
                     </a>
-                    <a href=LINKEDIN_URL target="_blank" rel="noopener noreferrer">
+                    <a href=LINKEDIN_URL target="_blank" rel="noopener noreferrer" class="link-grow">
                         "LinkedIn"
                     </a>
                     <LangSwitch class="gap-6" />

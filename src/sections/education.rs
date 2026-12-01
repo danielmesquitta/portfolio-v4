@@ -4,6 +4,7 @@ use leptos::prelude::*;
 
 use crate::components::site::cards::EducationRow;
 use crate::components::site::layout::{Ground, Section};
+use crate::components::site::reveal::reveal;
 use crate::data::{COURSES, Course, Tag};
 use crate::i18n::{Locale, t, t_string, td_string, use_i18n};
 use crate::locale::{MonthStyle, month_year};
@@ -56,9 +57,11 @@ pub(crate) fn Education() -> impl IntoView {
 
     view! {
         <Section id="education" ground=Ground::Paper labelledby="education-heading">
-            <h2 id="education-heading" class="type-display">{t!(i18n, education.heading)}</h2>
+            <h2 use:reveal id="education-heading" class="rise type-display">
+                {t!(i18n, education.heading)}
+            </h2>
             <div class="flex flex-col gap-6 lg:gap-8">
-                <h3 class="type-heading">{t!(i18n, education.degrees)}</h3>
+                <h3 use:reveal class="rise type-heading">{t!(i18n, education.degrees)}</h3>
                 <ul>
                     <EducationRow
                         date="2026–2027"
@@ -84,7 +87,7 @@ pub(crate) fn Education() -> impl IntoView {
                 </ul>
             </div>
             <div class="flex flex-col gap-6 lg:gap-8">
-                <h3 class="type-heading">{t!(i18n, education.courses)}</h3>
+                <h3 use:reveal class="rise type-heading">{t!(i18n, education.courses)}</h3>
                 <ul>
                     {COURSES.iter().map(|course| view! { <CourseRow course=*course /> }).collect_view()}
                 </ul>

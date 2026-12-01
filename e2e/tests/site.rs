@@ -186,6 +186,83 @@ async fn the_numbers_count_up_to_their_final_value(#[case] device: Device) -> Re
     session.close().await
 }
 
+/// The first principle of "How I think": far below the first window on both
+/// devices, so it waits for the reader.
+const PRINCIPLE: &str = "section[aria-labelledby=principles-heading] li";
+
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn a_block_below_the_window_enters_when_it_scrolls_into_view(
+    #[case] device: Device,
+) -> Result<()> {
+    let settings = Settings::default().motion(Motion::NoPreference);
+    let session = Session::start_with(device, settings).await?;
+    let page = session.page();
+    session.open("/").await?;
+    let principle = page.locator(PRINCIPLE).first();
+    let title = principle.locator("h3");
+    expect(principle.clone())
+        .to_have_attribute("data-reveal", "out")
+        .await?;
+    expect(title.clone()).to_have_css("opacity", "0").await?;
+    principle.scroll_into_view_if_needed().await?;
+    expect(principle)
+        .to_have_attribute("data-reveal", "in")
+        .await?;
+    expect(title).to_have_css("opacity", "1").await?;
+    session.close().await
+}
+
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn reduced_motion_hides_no_block_and_shows_no_progress_line(
+    #[case] device: Device,
+) -> Result<()> {
+    let settings = Settings::default().motion(Motion::Reduce);
+    let session = Session::start_with(device, settings).await?;
+    let page = session.page();
+    session.open("/").await?;
+    // The block is still below the window, and it is not hidden.
+    expect(page.locator(PRINCIPLE).first().locator("h3"))
+        .to_have_css("opacity", "1")
+        .await?;
+    expect(page.locator(".scroll-progress"))
+        .to_be_hidden()
+        .await?;
+    session.close().await
+}
+
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn the_hero_chart_still_grows_when_the_splash_is_gone(#[case] device: Device) -> Result<()> {
+    let settings = Settings::default()
+        .splash(Splash::Show)
+        .motion(Motion::NoPreference);
+    let session = Session::start_with(device, settings).await?;
+    let page = session.page();
+    page.goto("/", None).await?;
+    expect(page.locator(".splash"))
+        .with_timeout(Duration::from_secs(5))
+        .to_be_hidden()
+        .await?;
+    // The Go bar is the second bar. It ends one second after the splash.
+    let growing: bool = page
+        .evaluate(
+            "() => document.querySelectorAll('.bar-grow')[1]
+                .getAnimations().some((animation) => animation.playState === 'running')",
+            None::<&()>,
+        )
+        .await?;
+    assert!(growing, "the Go bar finished behind the splash");
+    session.close().await
+}
+
 #[rstest]
 #[case::desktop(Device::Desktop)]
 #[case::phone(Device::Phone)]
@@ -503,6 +580,12 @@ async fn the_navigation_marks_the_section_in_view(#[case] device: Device) -> Res
     )
     .to_have_attribute("aria-current", "location")
     .await?;
+    // The blue square shows once it has a place under the link.
+    let marker = page.locator(".nav-marker");
+    expect(marker.clone())
+        .to_have_attribute("data-on", "")
+        .await?;
+    expect(marker).to_have_css("opacity", "1").await?;
     session.close().await
 }
 
@@ -561,6 +644,13 @@ async fn the_page_works_without_javascript(#[case] device: Device) -> Result<()>
     let page = session.page();
     page.goto("/pt", None).await?;
     expect_headline(page, "Acelero").await?;
+    // No block waits for a script to show it.
+    expect(page.locator("[data-reveal]"))
+        .to_have_count(0)
+        .await?;
+    expect(page.locator(PRINCIPLE).first().locator("h3"))
+        .to_have_css("opacity", "1")
+        .await?;
     // The splash hides itself with CSS alone.
     expect(page.locator(".splash"))
         .with_timeout(Duration::from_secs(5))

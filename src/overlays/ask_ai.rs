@@ -114,7 +114,7 @@ fn Conversation(
                             Role::Assistant => ("justify-start", "bg-secondary text-secondary-foreground"),
                         };
                         view! {
-                            <li class=format!("flex {row}")>
+                            <li class=format!("msg-in flex {row}")>
                                 <p class=format!(
                                     "max-w-[300px] rounded-xl px-4 py-3 type-small whitespace-pre-wrap break-words {bubble}"
                                 )>{move || message.text.get()}</p>
@@ -123,9 +123,15 @@ fn Conversation(
                     }
                 />
                 <Show when=move || thinking.get()>
-                    <li class="flex justify-start">
-                        <p class="rounded-xl bg-secondary px-4 py-3 type-small text-muted-foreground">
-                            {t!(i18n, ask_ai.thinking)}
+                    // Three dots pulse in turn. Screen readers get the word.
+                    <li class="msg-in flex justify-start">
+                        <p class="flex h-11 items-center rounded-xl bg-secondary px-4 text-muted-foreground">
+                            <span class="sr-only">{t!(i18n, ask_ai.thinking)}</span>
+                            <span aria-hidden="true" class="dots">
+                                <span class="[--i:0]"></span>
+                                <span class="[--i:1]"></span>
+                                <span class="[--i:2]"></span>
+                            </span>
                         </p>
                     </li>
                 </Show>
@@ -188,7 +194,8 @@ pub(crate) fn AskAiButton() -> impl IntoView {
             aria-haspopup="dialog"
             aria-label=move || t_string!(i18n, quick_menu.ask_ai)
             on:click=move |_| overlay.open(Overlay::AskAi)
-            class="fixed right-5 bottom-5 z-40 inline-flex size-12 items-center justify-center gap-2 rounded-full border bg-card transition-colors hover:bg-secondary lg:right-6 lg:bottom-6 lg:w-auto lg:pr-5 lg:pl-4"
+            // `intro`: the button enters last at page load, after the hero.
+            class="intro fixed right-5 bottom-5 z-40 inline-flex size-12 items-center justify-center gap-2 rounded-full border bg-card transition [--i:8] hover:bg-secondary active:scale-[0.98] lg:right-6 lg:bottom-6 lg:w-auto lg:pr-5 lg:pl-4"
         >
             <Icon name=IconName::MessageCircle class="size-6 text-primary lg:size-5" />
             <span class="hidden type-label-lg lg:inline">{t!(i18n, quick_menu.ask_ai)}</span>

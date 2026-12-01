@@ -104,12 +104,12 @@ fn Log(lines: RwSignal<Vec<Line>>) -> impl IntoView {
                 key=|(index, _)| *index
                 children=move |(_, line)| match line {
                     Line::Command(text) => {
-                        view! { <p class="flex gap-2 break-all">{prompt()} <span>{text}</span></p> }
+                        view! { <p class="line-in flex gap-2 break-all">{prompt()} <span>{text}</span></p> }
                             .into_any()
                     }
                     Line::Output(text) => {
                         view! {
-                            <p class="break-words whitespace-pre-wrap text-muted-foreground">{text}</p>
+                            <p class="line-in break-words whitespace-pre-wrap text-muted-foreground">{text}</p>
                         }
                             .into_any()
                     }

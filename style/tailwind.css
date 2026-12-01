@@ -144,6 +144,15 @@
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
 }
 
+/* Motion tokens. Every animation uses these times and `--ease-out-quart`, so the
+   whole site moves the same way. `--stagger` is the delay between neighbors. */
+:root {
+  --motion-fast: 150ms;
+  --motion: 500ms;
+  --motion-slow: 900ms;
+  --stagger: 60ms;
+}
+
 /* ---------------------------------------------------------------------------
    Type styles, one per Penpot typography token. The display styles scale with
    the window between the phone size (390 px wide) and the desktop size
@@ -310,20 +319,20 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Splash screen. It runs on CSS alone and hides itself after 1.5 s, even when
-   JavaScript is off. An inline script in <head> adds `no-splash` after the first
-   visit in a browser session. */
+   Splash screen. It runs on CSS alone: after 1.2 s it lifts up like a curtain
+   and is gone at 1.7 s, even when JavaScript is off. An inline script in <head>
+   adds `no-splash` after the first visit in a browser session. */
 
 .splash {
   display: none;
 }
 html:not(.no-splash) .splash {
   display: flex;
-  animation: splash-out 300ms ease-out 1.2s forwards;
+  animation: splash-out var(--motion) var(--ease-out-quart) 1.2s forwards;
 }
 @keyframes splash-out {
   to {
-    opacity: 0;
+    translate: 0 -100%;
     visibility: hidden;
   }
 }
@@ -351,8 +360,85 @@ html:not(.no-splash) .splash {
 }
 
 /* ---------------------------------------------------------------------------
+   Structure for motion. These rules always apply, so the page has the same
+   layout with reduced motion and without JavaScript. */
+
+/* One line of a big headline (see `Lines` in layout.rs). The line clips its
+   text, so the text can rise from behind the bottom edge. The padding leaves
+   room for accents such as "Ç", and the negative margin gives the space back. */
+.line {
+  display: block;
+  overflow: hidden;
+  padding-block: 0.2em;
+  margin-block: -0.2em;
+}
+.line-inner {
+  display: block;
+}
+
+/* A 1 px rule on the top edge. It replaces `border-t` where the rule grows
+   from the left: a border cannot animate its length, a separate box can. The
+   transparent border keeps the 1 px that `border-t` takes. */
+.rule-draw {
+  position: relative;
+  border-top: 1px solid transparent;
+}
+.rule-draw::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 1px;
+  background: var(--border);
+  transform-origin: left;
+}
+
+/* A text link with an underline that grows from the left under the pointer. */
+.link-grow {
+  padding-bottom: 2px;
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px;
+}
+.link-grow:focus-visible {
+  background-size: 100% 1px;
+}
+@media (hover: hover) {
+  .link-grow:hover {
+    background-size: 100% 1px;
+  }
+}
+
+/* The blue square under the active navigation link. Rust sets its position
+   and adds `data-on` once the position is known. */
+.nav-marker {
+  opacity: 0;
+}
+.nav-marker[data-on] {
+  opacity: 1;
+}
+
+/* The page progress line needs scroll-driven animations. Without them, and
+   with reduced motion, it stays hidden. */
+.scroll-progress {
+  display: none;
+}
+
+/* The three dots of the "Thinking…" bubble in the Ask AI panel. */
+.dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* ---------------------------------------------------------------------------
    Motion. Everything below runs only when the visitor has not asked for
-   reduced motion. Without it, each element shows its final state at once. */
+   reduced motion. Without it, each element shows its final state at once.
+
+   The keyframes name only the first frame. The last frame is the element's own
+   style, and `backwards` shows the first frame during the delay. */
 
 @media (prefers-reduced-motion: reduce) {
   html:not(.no-splash) .splash {
@@ -363,14 +449,71 @@ html:not(.no-splash) .splash {
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
+    /* How long the page load animations wait: the time the splash covers the
+       page on a first visit, and nothing on later visits. */
+    --intro-delay: 0s;
+  }
+  html:not(.no-splash) {
+    --intro-delay: 1.2s;
   }
 
-  /* Hero chart: the Python bar first, then the Go bar and its number. The bar
-     is revealed from the left, not scaled, so the label inside the Go bar keeps
-     its shape. */
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
+  @keyframes line-rise {
+    from {
+      translate: 0 110%;
+    }
+  }
+  @keyframes draw-x {
+    from {
+      scale: 0 1;
+    }
+  }
+  @keyframes draw-y {
+    from {
+      scale: 1 0;
+    }
+  }
+  @keyframes zoom-settle {
+    from {
+      opacity: 0;
+      scale: 1.04;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* --- Page load: the hero enters as the splash lifts. CSS only, so it runs
+     before the WebAssembly file loads. `--i` sets the order. */
+  .intro {
+    animation: rise-in var(--motion) var(--ease-out-quart) backwards;
+    animation-delay: calc(var(--intro-delay) + var(--i, 0) * var(--stagger));
+  }
+  .intro-lines .line-inner {
+    animation: line-rise 700ms var(--ease-out-quart) backwards;
+    animation-delay: calc(var(--intro-delay) + var(--i, 0) * var(--stagger));
+  }
+  /* The hero is in view at load, so its grid lines draw with the intro and
+     not with the scroll reveal. */
+  #top .grid-line {
+    animation: draw-y var(--motion-slow) var(--ease-out-quart) backwards;
+    animation-delay: calc(var(--intro-delay) + var(--i, 0) * var(--stagger));
+  }
+
+  /* Hero chart: the Python bar first, then the Go bar and its number. Both
+     start after the splash and the headline, so a first visit sees them. The
+     bar is revealed from the left, not scaled, so the label inside the Go bar
+     keeps its shape. */
   .bar-grow {
-    animation: bar-grow 900ms var(--ease-out-quart) both;
-    animation-delay: var(--delay, 0ms);
+    animation: bar-grow var(--motion-slow) var(--ease-out-quart) both;
+    animation-delay: calc(var(--intro-delay) + 300ms + var(--delay, 0ms));
   }
   @keyframes bar-grow {
     from {
@@ -381,8 +524,8 @@ html:not(.no-splash) .splash {
     }
   }
   .css-count {
-    animation: css-count 900ms var(--ease-out-quart) both;
-    animation-delay: var(--delay, 0ms);
+    animation: css-count var(--motion-slow) var(--ease-out-quart) both;
+    animation-delay: calc(var(--intro-delay) + 300ms + var(--delay, 0ms));
   }
   @keyframes css-count {
     from {
@@ -390,8 +533,101 @@ html:not(.no-splash) .splash {
     }
   }
 
-  /* Overlays fade in and scale from 98 %. The Ask AI panel slides in from the
-     right on desktop. @starting-style gives the first frame of the transition. */
+  /* --- Scroll reveals. The `reveal` directive (reveal.rs) sets `data-reveal`
+     on an element: "out" while it waits below the window, "in" when it enters.
+     The element, or the children that carry one of these classes, then play
+     once. Without JavaScript the attribute is never set, so nothing hides. */
+  [data-reveal="out"]:is(.rise, .zoom),
+  [data-reveal="out"] :is(.rise, .zoom) {
+    opacity: 0;
+  }
+  [data-reveal="out"] .line-inner {
+    translate: 0 110%;
+  }
+  [data-reveal="out"].rule-draw::before,
+  [data-reveal="out"] .rule-draw::before {
+    scale: 0 1;
+  }
+  [data-reveal="out"] .grid-line {
+    scale: 1 0;
+  }
+
+  [data-reveal="in"].rise,
+  [data-reveal="in"] .rise {
+    animation: rise-in var(--motion) var(--ease-out-quart) backwards;
+    animation-delay: calc(var(--i, 0) * var(--stagger));
+  }
+  [data-reveal="in"] .zoom {
+    animation: zoom-settle var(--motion-slow) var(--ease-out-quart) backwards;
+    animation-delay: calc(var(--i, 0) * var(--stagger));
+  }
+  [data-reveal="in"] .line-inner {
+    animation: line-rise 700ms var(--ease-out-quart) backwards;
+    animation-delay: calc(var(--i, 0) * var(--stagger));
+  }
+  [data-reveal="in"].rule-draw::before,
+  [data-reveal="in"] .rule-draw::before {
+    animation: draw-x 700ms var(--ease-out-quart) backwards;
+    animation-delay: calc(var(--i, 0) * var(--stagger));
+  }
+  [data-reveal="in"] .grid-line {
+    animation: draw-y var(--motion-slow) var(--ease-out-quart) backwards;
+    animation-delay: calc(var(--i, 0) * var(--stagger));
+  }
+
+  /* --- Small feedback. */
+  .link-grow {
+    transition: background-size 250ms var(--ease-out-quart);
+  }
+  .nav-marker[data-on] {
+    transition:
+      translate 400ms var(--ease-out-quart),
+      opacity var(--motion-fast) ease-out;
+  }
+
+  /* Ask AI: a new message rises in, and the thinking dots pulse in turn.
+     Terminal: a new line fades in. */
+  .msg-in {
+    animation: rise-in 200ms var(--ease-out-quart) backwards;
+  }
+  .line-in {
+    animation: fade-in 120ms ease-out backwards;
+  }
+  .dots span {
+    animation: dot-pulse 1.2s ease-in-out infinite;
+    animation-delay: calc(var(--i, 0) * 160ms);
+  }
+  @keyframes dot-pulse {
+    0%,
+    60%,
+    100% {
+      opacity: 0.3;
+    }
+    30% {
+      opacity: 1;
+    }
+  }
+
+  /* A language switch fades the old text into the new text (see
+     `switch_locale` in locale.rs). */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 200ms;
+  }
+
+  /* --- Page progress: a 2 px line on the top edge of the window that grows
+     from the left as the reader scrolls. */
+  @supports (animation-timeline: scroll()) {
+    .scroll-progress {
+      display: block;
+      animation: draw-x linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+
+  /* --- Overlays fade in and scale from 98 %. The Ask AI panel slides in from
+     the right on desktop. @starting-style gives the first frame of the
+     transition. */
   dialog.overlay {
     transition:
       opacity 150ms ease-out,
@@ -434,7 +670,45 @@ html:not(.no-splash) .splash {
     }
   }
 
-  /* Work deck, desktop only: each card stays pinned near the top while the
+  /* Overlays also leave the way they came. A closed dialog is `display: none`
+     and out of the top layer at once, so the close animation must hold both
+     back until it ends. That needs the `overlay` property; a browser without
+     it closes the dialog at once. */
+  @supports (overlay: auto) {
+    dialog.overlay,
+    dialog.overlay::backdrop {
+      transition:
+        opacity 150ms ease-out,
+        scale 150ms ease-out,
+        translate 200ms var(--ease-out-quart),
+        display 200ms allow-discrete,
+        overlay 200ms allow-discrete;
+    }
+    dialog.overlay:not([open]) {
+      opacity: 0;
+      scale: 0.98;
+    }
+    dialog.overlay-side:not([open]) {
+      opacity: 1;
+      scale: 1;
+      translate: 100% 0;
+    }
+    dialog.overlay-full:not([open]) {
+      opacity: 0;
+      scale: 1;
+    }
+    @media (width < 64rem) {
+      dialog.overlay-side:not([open]) {
+        opacity: 0;
+        translate: 0 0;
+      }
+    }
+    dialog.overlay:not([open])::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* --- Work deck, desktop only: each card stays pinned near the top while the
      next card slides over it, and the cards behind shrink to 96 %. The scale
      needs scroll-driven animations; other browsers get the pinned deck only. */
   @supports (animation-timeline: view()) {

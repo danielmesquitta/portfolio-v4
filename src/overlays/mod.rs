@@ -58,8 +58,9 @@ pub(crate) fn SiteChrome() -> impl IntoView {
 /// The loading screen on the first visit in a browser session.
 ///
 /// It runs on CSS alone (see `.splash` in style/tailwind.css): a counter and a
-/// bar run to 100, then it fades out after 1.5 s. An inline script in the
-/// document head hides it on later visits. Screen readers skip it.
+/// bar run to 100, then it lifts up like a curtain and is gone at 1.7 s. An
+/// inline script in the document head hides it on later visits. Screen readers
+/// skip it.
 #[component]
 pub(crate) fn Splash() -> impl IntoView {
     let i18n = use_i18n();

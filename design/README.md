@@ -37,20 +37,21 @@ The content column is 1280 px wide at most, with 80 px sides on desktop and 20 p
 | Penpot board           | Code                                   | Components                                   |
 | ---------------------- | -------------------------------------- | -------------------------------------------- |
 | Navigation (in Hero)   | `src/components/site/nav.rs`           | `NavPill`, `LangSwitch`, Rust/UI `Kbd`       |
-| Hero                   | `src/sections/hero.rs`                 | `Section`, `button_class`                    |
+| Hero                   | `src/sections/hero.rs`                 | `Section`, `Lines`, `button_class`           |
 | What I believe         | `src/sections/belief.rs`               | `SectionLabel`, `CountUp`                    |
 | Who I am               | `src/sections/about.rs`                | `Tile`, `TagList` (Rust/UI `Badge`)          |
 | Work                   | `src/sections/work.rs`                 | `WorkCard` (Rust/UI `Card`)                  |
 | How I think            | `src/sections/principles.rs`           | `SectionLabel`                               |
 | Education              | `src/sections/education.rs`            | `EducationRow`                               |
 | Writing                | `src/sections/writing.rs`              | `PostCard`, carousel controls                |
-| Contact, Footer        | `src/sections/contact.rs`              | `LangSwitch`                                 |
+| Contact, Footer        | `src/sections/contact.rs`              | `Lines`, `LangSwitch`                        |
 | Quick menu             | `src/overlays/quick_menu.rs`           | `Modal`, Rust/UI `Kbd`, `Separator`          |
 | Terminal               | `src/overlays/terminal.rs`             | `Modal`, Rust/UI `Separator`                 |
 | Ask AI                 | `src/overlays/ask_ai.rs`, `src/ask.rs` | `Modal`, Rust/UI `Separator`                 |
 | Ask AI button          | `src/overlays/ask_ai.rs` (`AskAiButton`) | `Icon`                                     |
 | Phone menu             | `src/overlays/phone_menu.rs`           | `Modal`, `LangSwitch`                        |
 | Splash                 | `src/overlays/mod.rs` (`Splash`)       | CSS only (`.splash` in `style/tailwind.css`) |
+| Page progress line     | `src/pages.rs` (`HomePage`)            | CSS only (`.scroll-progress`)                |
 | 404 page               | `src/pages.rs` (`NotFoundPage`)        | `button_class`                               |
 
 The icons are Lucide icons, inlined in `src/components/site/icon.rs`.
@@ -72,14 +73,50 @@ The `Motion notes` board describes each animation. All of them sit in
 `@media (prefers-reduced-motion: no-preference)` in `style/tailwind.css`, except the number
 count-up (`src/components/site/count_up.rs`), which checks the same setting in Rust.
 
-| Motion                                | Where                                                     |
-| ------------------------------------- | --------------------------------------------------------- |
+One style for the whole site: short moves (about 12 px), one easing curve
+(`--ease-out-quart`), and shapes that grow from the left like the hero bars. The times are the
+tokens `--motion-fast` (150 ms), `--motion` (500 ms), `--motion-slow` (900 ms), and `--stagger`
+(60 ms between neighbors).
+
+**Page load.** CSS only, so it runs before the WebAssembly file loads.
+
+| Motion                                 | Where                                                     |
+| -------------------------------------- | --------------------------------------------------------- |
 | Splash counter and bar, once a session | `.splash*` in CSS, plus the inline script in `src/app.rs` |
-| Hero bars and their numbers           | `.bar-grow` and `.css-count` in CSS                       |
-| Numbers count up when in view         | `CountUp`                                                 |
-| Work deck pins; covered cards shrink  | `lg:motion-safe:sticky` and `.deck-card` in CSS           |
-| Navigation link of the section in view | `Section` reports itself to `ActiveSection`              |
-| Overlays fade in; Ask AI slides in    | `dialog.overlay*` in CSS                                  |
+| Splash lifts like a curtain at 1.2 s   | `splash-out` in CSS                                       |
+| Hero headline lines rise from a mask   | `Lines` in `layout.rs`, `.intro-lines` in CSS             |
+| Tagline, buttons, chart, Ask AI button rise in order | `.intro` with `--i` in CSS                  |
+| Hero bars and their numbers, after the splash | `.bar-grow` and `.css-count` in CSS                |
+
+**Scroll.** An element with `use:reveal` (`src/components/site/reveal.rs`) gets
+`data-reveal="in"` the first time it enters the window, and plays once. The class says how:
+
+| Motion                                 | Where                                                     |
+| -------------------------------------- | --------------------------------------------------------- |
+| Headings, tiles, rows, cards fade and rise | `.rise`                                               |
+| Rules above stats, principles, and education rows grow from the left | `.rule-draw`                |
+| The five grid lines of a section draw from the top | `.grid-line` in `GridLines`                   |
+| Contact headline and footer wordmark rise from a mask | `.line` and `.line-inner`                  |
+| Work card image settles from 104 %     | `.zoom` in `WorkCard`                                     |
+| Numbers count up when in view          | `CountUp`                                                 |
+| Work deck pins; covered cards shrink   | `lg:motion-safe:sticky` and `.deck-card` in CSS           |
+| Page progress line on the top edge of the window | `.scroll-progress` in CSS (scroll-driven)       |
+
+An element already in view when the page becomes interactive gets `data-reveal="seen"` and does
+not animate. Without JavaScript the attribute is never set, so nothing hides.
+
+**Interaction.**
+
+| Motion                                 | Where                                                     |
+| -------------------------------------- | --------------------------------------------------------- |
+| Navigation link of the section in view | `Section` reports itself to `ActiveSection`               |
+| Blue square slides under that link     | `.nav-marker`, placed by `NavPill` in `nav.rs`            |
+| Overlays fade in; Ask AI slides in     | `dialog.overlay*` in CSS                                  |
+| Overlays leave the same way            | `dialog.overlay:not([open])` in CSS, where the browser supports `overlay` |
+| Language switch fades the old text into the new | `switch_locale` in `src/locale.rs` (view transition) |
+| Arrows move, rows shift, footer links underline under the pointer | Tailwind classes in `cards.rs`, `.link-grow` |
+| Ask AI: messages rise in, thinking dots pulse | `.msg-in` and `.dots` in CSS                       |
+| Terminal: new lines fade in            | `.line-in` in CSS                                         |
 
 ## Content gaps
 

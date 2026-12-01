@@ -3,9 +3,9 @@
 use leptos::prelude::*;
 
 use crate::components::site::button::{ButtonSize, ButtonVariant, button_class};
-use crate::components::site::layout::Section;
+use crate::components::site::layout::{Lines, Section};
 use crate::data::{GITHUB_URL, LINKEDIN_URL, RESUME_URL};
-use crate::i18n::{t, use_i18n};
+use crate::i18n::{t, t_string, use_i18n};
 use crate::locale::section_href;
 use crate::today::Today;
 
@@ -26,14 +26,16 @@ pub(crate) fn Hero() -> impl IntoView {
             labelledby="hero-heading"
             class="gap-8 pt-[108px] pb-5 lg:gap-12 lg:pt-32 lg:pb-6"
         >
-            <h1 id="hero-heading" class="type-hero whitespace-pre-line">
-                {t!(i18n, hero.headline)}
+            // The entrance runs on CSS alone, at page load: the headline lines
+            // rise, then `--i` orders the rest (`intro` in style/tailwind.css).
+            <h1 id="hero-heading" class="intro-lines type-hero">
+                <Lines text=Signal::derive(move || t_string!(i18n, hero.headline).to_string()) />
             </h1>
             <div class="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
-                <p class="type-lead text-muted-foreground lg:max-w-[560px]">
+                <p class="intro type-lead text-muted-foreground [--i:2] lg:max-w-[560px]">
                     {t!(i18n, hero.tagline, years = years)}
                 </p>
-                <div class="flex gap-3">
+                <div class="intro flex gap-3 [--i:3]">
                     <a
                         href=move || section_href(i18n.get_locale(), "work")
                         class=button_class(ButtonVariant::Default, ButtonSize::Pill, "flex-1 lg:flex-none")
@@ -97,7 +99,7 @@ fn RpsChart() -> impl IntoView {
     let python_share = f64::from(PYTHON_RPS) / f64::from(GO_RPS) * 100.0;
 
     view! {
-        <figure class="flex flex-col gap-4 lg:gap-3">
+        <figure class="intro flex flex-col gap-4 [--i:4] lg:gap-3">
             <div class="grid grid-cols-[auto_1fr] items-end gap-x-3 gap-y-2 lg:flex lg:items-center lg:gap-6">
                 <span class="type-title text-muted-foreground lg:w-[193px] lg:shrink-0">"Python"</span>
                 <span class="justify-self-end type-small text-muted-foreground lg:order-last lg:type-label-lg">
