@@ -170,8 +170,9 @@ pub(crate) fn NavPill() -> impl IntoView {
                     "danielmesquitta"
                 </a>
                 <ul node_ref=list class="relative hidden items-center gap-6 type-label lg:flex">
-                    <NavLink id="work">{t!(i18n, nav.work)}</NavLink>
+                    // The same order as the sections on the page.
                     <NavLink id="about">{t!(i18n, nav.about)}</NavLink>
+                    <NavLink id="work">{t!(i18n, nav.work)}</NavLink>
                     <NavLink id="education">{t!(i18n, nav.education)}</NavLink>
                     <NavLink id="writing">{t!(i18n, nav.writing)}</NavLink>
                     <NavLink id="contact">{t!(i18n, nav.contact)}</NavLink>

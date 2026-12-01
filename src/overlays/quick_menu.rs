@@ -58,8 +58,8 @@ pub(crate) fn items(locale: Locale) -> Vec<Item> {
     };
     let mut items = vec![
         go_to("top", IconName::House, td_string!(locale, nav.home)),
-        go_to("work", IconName::Briefcase, td_string!(locale, nav.work)),
         go_to("about", IconName::User, td_string!(locale, nav.about)),
+        go_to("work", IconName::Briefcase, td_string!(locale, nav.work)),
         go_to(
             "education",
             IconName::Clock,

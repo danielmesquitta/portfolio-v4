@@ -60,8 +60,9 @@ pub(crate) fn PhoneMenu() -> impl IntoView {
                     </div>
                     <nav aria-label=move || t_string!(i18n, nav.label)>
                         <ul class="flex flex-col gap-5">
-                            <MenuLink id="work">{t!(i18n, nav.work)}</MenuLink>
+                            // The same order as the sections on the page.
                             <MenuLink id="about">{t!(i18n, nav.about)}</MenuLink>
+                            <MenuLink id="work">{t!(i18n, nav.work)}</MenuLink>
                             <MenuLink id="education">{t!(i18n, nav.education)}</MenuLink>
                             <MenuLink id="writing">{t!(i18n, nav.writing)}</MenuLink>
                             <MenuLink id="contact">{t!(i18n, nav.contact)}</MenuLink>
