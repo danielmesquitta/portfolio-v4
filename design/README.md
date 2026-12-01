@@ -61,6 +61,35 @@ Every tap target on a phone is at least 44 px tall. A small text link gets there
 
 The icons are Lucide icons, inlined in `src/components/site/icon.rs`.
 
+## Work images
+
+Each Work card has one image: a collage of product screens on the company's colour. The
+files are `public/images/work-{reddit,sword,moss,flowlab}.webp`, 1520×1280 each. That is
+twice the desktop image panel (760×640), so the image stays sharp on a dense screen.
+
+The editable collages are on the board `Work media` on the `Components` page, one 760×640
+board per company. The cards on `Desktop 1440` and `Phone 390` show a flat copy of each.
+
+The image fills the panel, and the panel crops it (`object-cover` in `WorkCard`). The panel
+is 760×640 at most. It is about 513×640 in a 1024 px window and 350×240 on a phone. So keep
+the main subject inside the centre 513×521 of the 760×640 board. A narrow window crops the
+sides, and a phone crops the top and bottom.
+
+To change an image:
+
+1. Edit the collage on the `Work media` board.
+2. Make the flat copy: export the board at scale 2 and upload the result as a new image
+   (`board.export({ type: "png", scale: 2 })`, then `penpot.uploadMediaData`).
+3. Set that image as the fill of the `Screenshot` rectangle in the company's cards on both
+   pages.
+4. Save the image to disk with `export_shape` in `fill` mode on a `Screenshot` rectangle.
+   Convert it to WebP at quality 82 and replace the file in `public/images/`.
+5. Update `work.<company>.image_alt` in the three files in `locales/` if the picture shows
+   something else.
+
+In a work card, `title` is the company name and `meta` is the role and the years. The
+terminal's `work` command joins the two into one line.
+
 ## Rust/UI files changed for this design
 
 `make add` (`ui add`) copies these files and can overwrite them. After an update, apply

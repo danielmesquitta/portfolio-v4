@@ -81,8 +81,6 @@ pub(crate) fn Work() -> impl IntoView {
                     company=REDDIT
                     stack=REDDIT_STACK
                     image="/images/work-reddit.webp"
-                    image_width=1360
-                    image_height=517
                     index=0
                     count=CARDS
                 />
@@ -91,8 +89,6 @@ pub(crate) fn Work() -> impl IntoView {
                     company=SWORD
                     stack=SWORD_STACK
                     image="/images/work-sword.webp"
-                    image_width=736
-                    image_height=660
                     index=1
                     count=CARDS
                 />
@@ -101,8 +97,6 @@ pub(crate) fn Work() -> impl IntoView {
                     company=MOSS
                     stack=MOSS_STACK
                     image="/images/work-moss.webp"
-                    image_width=1360
-                    image_height=830
                     index=2
                     count=CARDS
                 />
@@ -111,8 +105,6 @@ pub(crate) fn Work() -> impl IntoView {
                     company=FLOWLAB
                     stack=FLOWLAB_STACK
                     image="/images/work-flowlab.webp"
-                    image_width=1360
-                    image_height=646
                     index=3
                     count=CARDS
                 />

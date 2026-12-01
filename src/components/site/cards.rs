@@ -46,11 +46,18 @@ pub(crate) fn TagList(
     }
 }
 
+/// The size of every work card image file, in pixels. It is twice the desktop
+/// image panel (760×640), so the image stays sharp on a dense screen.
+const WORK_IMAGE_WIDTH: u32 = 1520;
+const WORK_IMAGE_HEIGHT: u32 = 1280;
+
 /// The text of one work card.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct WorkText {
+    /// The role and the years.
     pub(crate) meta: Signal<String>,
     pub(crate) location: Signal<String>,
+    /// The company name.
     pub(crate) title: Signal<String>,
     pub(crate) summary: Signal<String>,
     /// `None` hides the row. Sword Health has no confirmed problem statement yet.
@@ -90,8 +97,6 @@ pub(crate) fn WorkCard(
     company: Company,
     stack: &'static [&'static str],
     image: &'static str,
-    image_width: u32,
-    image_height: u32,
     index: usize,
     count: usize,
 ) -> impl IntoView {
@@ -103,8 +108,8 @@ pub(crate) fn WorkCard(
         view! { <Fact term=move || t!(i18n, work.problem) text=problem /> }
     });
 
-    // The single grid row is exactly the card height, so a tall image scales
-    // down to fit instead of stretching the row past the card's bottom edge.
+    // The single grid row is exactly the card height, so the image cannot
+    // stretch the row past the card's bottom edge.
     view! {
         <li
             use:reveal
@@ -133,7 +138,15 @@ pub(crate) fn WorkCard(
                     <TagList tags=tags />
                 </article>
                 // The card clips its content, so the focus outline is drawn
-                // inside the panel.
+                // inside the panel. The image fills the panel and the panel
+                // crops it: the sides in a narrow window, the top and bottom
+                // on a phone. The panel also clips the image while it is
+                // larger than the panel (the entrance and the pointer zoom).
+                //
+                // The image sits on a layer below the panel's own content
+                // (`isolate` and `-z-10`). A browser paints a positioned child
+                // over its parent's outline, so without this the image would
+                // hide the focus outline.
                 <a
                     href=company.url
                     target="_blank"
@@ -141,16 +154,16 @@ pub(crate) fn WorkCard(
                     aria-label=move || {
                         t_string!(i18n, work.open_company, company = company.name)
                     }
-                    class="group relative order-1 flex h-60 items-center justify-center bg-muted p-5 focus-visible:-outline-offset-2 lg:order-2 lg:h-full lg:p-10"
+                    class="group relative isolate order-1 block h-60 overflow-hidden bg-muted focus-visible:-outline-offset-2 lg:order-2 lg:h-full"
                 >
                     <img
                         src=image
                         alt=text.image_alt
-                        width=image_width
-                        height=image_height
+                        width=WORK_IMAGE_WIDTH
+                        height=WORK_IMAGE_HEIGHT
                         loading="lazy"
                         decoding="async"
-                        class="zoom h-auto max-h-full w-auto max-w-full rounded-md object-contain transition-transform duration-300 [--i:0] motion-safe:group-hover:scale-[1.02] lg:rounded-lg"
+                        class="zoom absolute inset-0 -z-10 size-full object-cover transition-transform duration-300 [--i:0] motion-safe:group-hover:scale-[1.02]"
                     />
                     <span class="absolute top-3 right-3 inline-flex size-9 items-center justify-center rounded-full bg-background transition-colors group-hover:bg-primary group-hover:text-primary-foreground lg:top-5 lg:right-5 lg:size-10">
                         <Icon

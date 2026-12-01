@@ -47,11 +47,29 @@ pub(crate) fn run(input: &str, locale: Locale) -> Outcome {
         "" => Outcome::Print(Vec::new()),
         "help" => Outcome::Print(vec![COMMANDS.join("  ")]),
         "whoami" => Outcome::Print(vec![line(td_string!(locale, terminal.whoami))]),
+        // A card's `title` is the company and its `meta` is the role and the
+        // years. One line joins them.
         "work" => Outcome::Print(vec![
-            line(td_string!(locale, work.reddit.meta)),
-            line(td_string!(locale, work.sword.meta)),
-            line(td_string!(locale, work.moss.meta)),
-            line(td_string!(locale, work.flowlab.meta)),
+            format!(
+                "{} · {}",
+                td_string!(locale, work.reddit.title),
+                td_string!(locale, work.reddit.meta)
+            ),
+            format!(
+                "{} · {}",
+                td_string!(locale, work.sword.title),
+                td_string!(locale, work.sword.meta)
+            ),
+            format!(
+                "{} · {}",
+                td_string!(locale, work.moss.title),
+                td_string!(locale, work.moss.meta)
+            ),
+            format!(
+                "{} · {}",
+                td_string!(locale, work.flowlab.title),
+                td_string!(locale, work.flowlab.meta)
+            ),
         ]),
         "stack" => Outcome::Print(vec![STACK.join("  ")]),
         "education" => Outcome::Print(vec![
@@ -407,7 +425,9 @@ mod tests {
 
     #[test]
     fn work_prints_one_line_per_job() {
-        assert_eq!(lines(run("work", Locale::en)).len(), 4);
+        let work = lines(run("work", Locale::en));
+        assert_eq!(work.len(), 4);
+        assert_eq!(work[0], "Reddit · Backend engineer · 2025–present");
     }
 
     #[test]

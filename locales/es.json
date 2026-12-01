@@ -109,43 +109,43 @@
     "stack": "Stack",
     "open_company": "Abrir {{ company }} en una pestaña nueva",
     "reddit": {
-      "meta": "Reddit · Ingeniero backend · 2025–actual",
+      "meta": "Ingeniero backend · 2025–actual",
       "location": "En remoto, San Francisco, EE. UU.",
-      "title": "De Python a Go",
+      "title": "Reddit",
       "summary": "Rutas críticas migradas de Python a Go, con la mitad de la latencia.",
       "problem": "El código en Python atendía 11 solicitudes por segundo por núcleo.",
       "approach": "Una reescritura en Go, lanzada por etapas: tap compare, shadow traffic y luego feature flags. También enseñé al equipo a usar IA en la reescritura.",
       "outcome": "La mitad de la latencia, 15× más solicitudes por núcleo y cerca de US$ 4,5 M ahorrados por año.",
-      "image_alt": "Banner de Reddit con la frase “The heart of the internet”."
+      "image_alt": "Dos pantallas de la app de Reddit y Snoo, la mascota de Reddit."
     },
     "sword": {
-      "meta": "Sword Health · Ingeniero backend · 2024–2025",
+      "meta": "Ingeniero backend · 2024–2025",
       "location": "En remoto, Oporto, Portugal",
-      "title": "Servicios de la plataforma de salud",
+      "title": "Sword Health",
       "summary": "Microservicios detrás de una plataforma web para clínicos y de una app para pacientes con más de 100 mil descargas.",
       "approach": "APIs REST y gRPC en Google Cloud Functions y Pub/Sub, con las pruebas escritas primero.",
       "outcome": "Alta cobertura de pruebas y menos errores repetidos.",
-      "image_alt": "Pantallas de la app de Sword Health."
+      "image_alt": "Productos de Sword Health: una tableta que sigue un ejercicio y un reloj."
     },
     "moss": {
-      "meta": "Moss Earth · Ingeniero backend · 2023–2024",
+      "meta": "Ingeniero backend · 2023–2024",
       "location": "En remoto, Montevideo, Uruguay",
-      "title": "API para socios",
+      "title": "Moss Earth",
       "summary": "Una API con más de 1 millón de solicitudes por día, más rápida y cerca de un 20% más barata.",
       "problem": "Socios como iFood y Gol enviaban más de 1 millón de solicitudes por día.",
       "approach": "Caché, índices en la base de datos, vistas materializadas y ajustes de SQL, guiados por el monitoreo.",
       "outcome": "Cerca de un 20% menos de costo, respuestas más rápidas y trabajo automatizado para otros equipos.",
-      "image_alt": "Pantalla de la plataforma de Moss Earth."
+      "image_alt": "Dos mapas satelitales de zonas de bosque y la calculadora de carbono de Moss Earth."
     },
     "flowlab": {
-      "meta": "Flow Lab · Desarrollador full-stack · 2020–2023",
+      "meta": "Desarrollador full-stack · 2020–2023",
       "location": "Híbrido, Uberlândia, Brasil",
-      "title": "Software a medida para clientes",
+      "title": "Flow Lab",
       "summary": "Software hecho a pedido para clientes de salud, agricultura y construcción.",
       "problem": "Un hospital, una empresa agrícola y varias constructoras necesitaban software hecho para su forma de trabajar.",
       "approach": "Me reuní con médicos, gerentes, ingenieros y agrónomos para entender sus problemas. Luego construí y mantuve sus sistemas como desarrollador full-stack.",
       "outcome": "Productos como BomDia, MEDFY y Everest, entregados a tiempo y dentro del presupuesto.",
-      "image_alt": "La página de inicio del sitio de Flow Lab."
+      "image_alt": "Tres productos de Flow Lab: el buscador de médicos de MEDFY, el panel de Everest y la app BomDia en el móvil."
     }
   },
   "principles": {
