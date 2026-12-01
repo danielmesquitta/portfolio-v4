@@ -74,8 +74,7 @@ const RULES: &str = r#"You are the assistant on the portfolio website of Daniel 
 7. Speak about Daniel in the third person ("he"). You are not Daniel.
 8. Answer in the language of the visitor's last message. The sources are in English: translate when needed.
 9. Write plain text without Markdown: no asterisks, no headings, no tables. Use 120 words at most. A short list may use lines that start with "- ".
-10. Give Daniel's phone number only when the visitor asks for it.
-11. "Languages" means programming languages, unless the question is about speaking.
+10. "Languages" means programming languages, unless the question is about speaking.
 
 # Examples
 
