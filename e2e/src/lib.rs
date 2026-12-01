@@ -3,6 +3,11 @@
 //! `make e2e` (`cargo leptos end-to-end`) builds the site, starts the server, and
 //! then runs `cargo test` in this crate. Each test starts its own [`Session`]:
 //! a Playwright driver, a Chromium, and one page with the settings of a [`Device`].
+//!
+//! The [`openai`] module is a local stand-in for the `OpenAI` API, so the Ask AI
+//! test spends no money.
+
+pub mod openai;
 
 use std::time::Duration;
 

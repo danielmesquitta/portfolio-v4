@@ -118,11 +118,23 @@ leptos-use = { version = "0.19", default-features = false, features = [
     "use_timeout_fn",
 ] }
 serde = { version = "1", features = ["derive"] }
+# The Ask AI panel reads the answer as a stream of text pieces.
+futures = "0.3"
 
 # Server only.
 leptos_axum = { version = "0.8.10", optional = true }
 axum = { version = "0.8.9", optional = true }
-tokio = { version = "1", features = ["rt-multi-thread", "macros"], optional = true }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"], optional = true }
+# Ask AI (src/ask/). Only the Responses API of the OpenAI client, to keep the build small.
+async-openai = { version = "0.43", default-features = false, features = ["responses", "rustls"], optional = true }
+# Downloads the resume PDF. Keep the version that async-openai uses, so the build has one copy.
+reqwest = { version = "0.13", default-features = false, features = ["rustls"], optional = true }
+# Reads the text of the resume and LinkedIn PDFs. `pdf-extract` puts spaces inside
+# the numbers of the resume ("1 5 x" for "15x"), so it is not used.
+pdf_oxide = { version = "0.3", default-features = false, optional = true }
+# Loads .env, which holds OPENAI_API_KEY on a developer machine.
+dotenvy = { version = "0.15", optional = true }
+serde_json = { version = "1", optional = true }
 
 # Browser only.
 console_error_panic_hook = { version = "0.1.7", optional = true }
@@ -148,6 +160,11 @@ ssr = [
     "dep:axum",
     "dep:tokio",
     "dep:leptos_axum",
+    "dep:async-openai",
+    "dep:reqwest",
+    "dep:pdf_oxide",
+    "dep:dotenvy",
+    "dep:serde_json",
     "leptos/ssr",
     "leptos_meta/ssr",
     "leptos_router/ssr",

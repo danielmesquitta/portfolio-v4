@@ -1,34 +1,66 @@
 //! Ask AI: a chat panel. It slides in from the right on desktop and covers the
 //! screen on a phone.
 
+use futures::StreamExt;
 use leptos::ev;
+use leptos::html;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 
-use crate::ask::{MAX_QUESTION_CHARS, ask};
+use crate::ask::{MAX_ANSWER_CHARS, MAX_QUESTION_CHARS, MAX_TURNS, Role, Turn, ask};
 use crate::components::site::button::{ButtonSize, ButtonVariant, button_class};
 use crate::components::site::icon::{Icon, IconName};
 use crate::components::site::modal::{Modal, Overlay, use_overlay};
 use crate::components::ui::separator::Separator;
 use crate::i18n::{t, t_string, td_string, use_i18n};
 
-/// Who wrote a message.
+/// Whether the model sees a message when the visitor asks the next question.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Author {
-    Visitor,
-    Assistant,
+enum Memory {
+    /// Part of the conversation that goes to the server.
+    Kept,
+    /// Shown in the panel only: a question that was too long to send, or a
+    /// note from the panel itself.
+    PanelOnly,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Message {
-    author: Author,
-    text: String,
+    role: Role,
+    /// A signal, because an answer grows while it streams in. The list is
+    /// keyed by position, so a plain string would never update on screen.
+    text: RwSignal<String>,
+    memory: Memory,
+}
+
+/// The conversation to send with a new question: the last [`MAX_TURNS`]
+/// messages that the model should see, oldest first.
+fn history(messages: &[Message]) -> Vec<Turn> {
+    let turns: Vec<Turn> = messages
+        .iter()
+        .filter(|message| message.memory == Memory::Kept)
+        .map(|message| Turn {
+            role: message.role,
+            // The server refuses a longer answer. No real answer is this long.
+            text: message
+                .text
+                .get_untracked()
+                .chars()
+                .take(MAX_ANSWER_CHARS)
+                .collect(),
+        })
+        .collect();
+    let older = turns.len().saturating_sub(MAX_TURNS);
+    turns.into_iter().skip(older).collect()
 }
 
 /// The note, the suggested questions, and the conversation.
 #[component]
 fn Conversation(
     messages: RwSignal<Vec<Message>>,
+    /// True while the model has not written its first word.
+    thinking: RwSignal<bool>,
+    /// True from a question until the end of its answer.
     pending: RwSignal<bool>,
     send: Callback<String>,
 ) -> impl IntoView {
@@ -45,32 +77,51 @@ fn Conversation(
         }
     };
 
+    // Keep the newest text in view while an answer streams in.
+    let scroller = NodeRef::<html::Div>::new();
+    Effect::new(move |_| {
+        if let Some(last) = messages.get().last() {
+            last.text.track();
+        }
+        thinking.track();
+        if let Some(scroller) = scroller.get() {
+            scroller.set_scroll_top(scroller.scroll_height());
+        }
+    });
+
     view! {
-        <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
+        <div node_ref=scroller class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
             <p class="type-small text-muted-foreground">{t!(i18n, ask_ai.note)}</p>
             <div class="flex flex-col items-start gap-2">
                 {suggestion(Signal::derive(move || t_string!(i18n, ask_ai.suggestion_languages).to_string()))}
                 {suggestion(Signal::derive(move || t_string!(i18n, ask_ai.suggestion_releases).to_string()))}
             </div>
-            <ol role="log" aria-live="polite" class="flex flex-col gap-4">
+            // `aria-busy` asks a screen reader to wait for the full answer
+            // instead of reading every piece as it arrives.
+            <ol
+                role="log"
+                aria-live="polite"
+                aria-busy=move || pending.get().to_string()
+                class="flex flex-col gap-4"
+            >
                 <For
                     each=move || messages.get().into_iter().enumerate()
                     key=|(index, _)| *index
                     children=move |(_, message)| {
-                        let (row, bubble) = match message.author {
-                            Author::Visitor => ("justify-end", "bg-primary text-primary-foreground"),
-                            Author::Assistant => ("justify-start", "bg-secondary text-secondary-foreground"),
+                        let (row, bubble) = match message.role {
+                            Role::Visitor => ("justify-end", "bg-primary text-primary-foreground"),
+                            Role::Assistant => ("justify-start", "bg-secondary text-secondary-foreground"),
                         };
                         view! {
                             <li class=format!("flex {row}")>
                                 <p class=format!(
-                                    "max-w-[300px] rounded-xl px-4 py-3 type-small {bubble}"
-                                )>{message.text}</p>
+                                    "max-w-[300px] rounded-xl px-4 py-3 type-small whitespace-pre-wrap break-words {bubble}"
+                                )>{move || message.text.get()}</p>
                             </li>
                         }
                     }
                 />
-                <Show when=move || pending.get()>
+                <Show when=move || thinking.get()>
                     <li class="flex justify-start">
                         <p class="rounded-xl bg-secondary px-4 py-3 type-small text-muted-foreground">
                             {t!(i18n, ask_ai.thinking)}
@@ -125,14 +176,16 @@ pub(crate) fn AskAi() -> impl IntoView {
     let messages = RwSignal::new(Vec::<Message>::new());
     let draft = RwSignal::new(String::new());
     let pending = RwSignal::new(false);
+    let thinking = RwSignal::new(false);
 
-    let reply = move |text: String| {
-        messages.update(|all| {
-            all.push(Message {
-                author: Author::Assistant,
-                text,
-            });
-        });
+    // New messages are made in event handlers and in the task that reads the
+    // answer. Both run outside of any component, so the text signals are
+    // created under this component's owner and live as long as the panel.
+    let owner = Owner::current().expect("a component always has an owner");
+    let add = move |role: Role, text: String, memory: Memory| {
+        let text = owner.with(|| RwSignal::new(text));
+        messages.update(|all| all.push(Message { role, text, memory }));
+        text
     };
 
     let send = Callback::new(move |question: String| {
@@ -142,23 +195,38 @@ pub(crate) fn AskAi() -> impl IntoView {
         }
         draft.set(String::new());
         let locale = i18n.get_locale_untracked();
-        let too_long = question.chars().count() > MAX_QUESTION_CHARS;
-        messages.update(|all| {
-            all.push(Message {
-                author: Author::Visitor,
-                text: question.clone(),
-            });
-        });
-        if too_long {
-            reply(td_string!(locale, ask_ai.too_long).to_string());
+        if question.chars().count() > MAX_QUESTION_CHARS {
+            add(Role::Visitor, question, Memory::PanelOnly);
+            let note = td_string!(locale, ask_ai.too_long).to_string();
+            add(Role::Assistant, note, Memory::PanelOnly);
             return;
         }
+        add(Role::Visitor, question, Memory::Kept);
+        let turns = history(&messages.get_untracked());
         pending.set(true);
+        thinking.set(true);
+        let add = add.clone();
         spawn_local(async move {
-            let text = ask(question, locale)
-                .await
-                .unwrap_or_else(|_| td_string!(locale, ask_ai.error).to_string());
-            reply(text);
+            // The bubble appears with the first piece of the answer. Until
+            // then the panel shows "Thinking…".
+            let mut answer: Option<RwSignal<String>> = None;
+            if let Ok(stream) = ask(turns, locale).await {
+                let mut pieces = stream.into_inner();
+                // An error in the middle ends the answer where it is.
+                while let Some(Ok(piece)) = pieces.next().await {
+                    if let Some(text) = answer {
+                        text.update(|text| text.push_str(&piece));
+                    } else {
+                        thinking.set(false);
+                        answer = Some(add(Role::Assistant, piece, Memory::Kept));
+                    }
+                }
+            }
+            if answer.is_none() {
+                let note = td_string!(locale, ask_ai.error).to_string();
+                add(Role::Assistant, note, Memory::PanelOnly);
+            }
+            thinking.set(false);
             pending.set(false);
         });
     });
@@ -182,7 +250,7 @@ pub(crate) fn AskAi() -> impl IntoView {
                     </button>
                 </div>
                 <Separator />
-                <Conversation messages pending send />
+                <Conversation messages thinking pending send />
                 <Composer draft pending send />
             </div>
         </Modal>

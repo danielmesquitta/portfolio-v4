@@ -230,7 +230,7 @@
   "ask_ai": {
     "title": "Pregunta sobre mi trabajo",
     "close": "Cerrar",
-    "note": "Una IA responde a partir de mi currículum y de este sitio. Puede equivocarse. Para algo importante, escríbeme.",
+    "note": "Una IA responde a partir de mi perfil de LinkedIn, mi currículum y este sitio. Tu pregunta se envía a OpenAI. Puede equivocarse. Para algo importante, escríbeme.",
     "suggestion_languages": "¿Qué lenguajes usa?",
     "suggestion_releases": "¿Cómo lanza los cambios riesgosos?",
     "placeholder": "Haz una pregunta",
@@ -238,6 +238,9 @@
     "thinking": "Pensando…",
     "not_connected": "El asistente todavía no está conectado. Por ahora, esta página responde la mayoría de las preguntas, y puedes escribirme desde la sección de contacto.",
     "too_long": "Haz una pregunta más corta, de 500 caracteres como máximo.",
+    "off_topic": "Solo puedo responder preguntas sobre el trabajo y la trayectoria de Daniel.",
+    "rate_limited": "Hiciste muchas preguntas en poco tiempo. Inténtalo de nuevo en unos minutos.",
+    "daily_limit": "El asistente alcanzó su límite de hoy. Vuelve mañana o escríbeme.",
     "error": "Algo salió mal. Inténtalo de nuevo o escríbeme."
   }
 }

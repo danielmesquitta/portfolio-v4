@@ -3,3 +3,4 @@
 /penpot/backups/*
 !/penpot/backups/.gitkeep
 /.agents/skills/*/evals/
+/.env

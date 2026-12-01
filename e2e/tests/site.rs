@@ -6,7 +6,7 @@
 
 use std::time::Duration;
 
-use e2e::{Device, Javascript, Motion, Session, Settings, Splash};
+use e2e::{Device, Javascript, Motion, Session, Settings, Splash, openai};
 use playwright_rs::{AriaRole, GetByRoleOptions, Page, Result, expect, expect_page};
 use rstest::rstest;
 
@@ -272,11 +272,17 @@ async fn the_quick_menu_opens_the_terminal_which_runs_commands(
 // ---------------------------------------------------------------------------
 // Ask AI
 
+/// The answers come from the stand-in for `OpenAI` in `e2e::openai`, so this
+/// test checks the whole path except the real model: the panel, the server
+/// function, the limits, the request, and the stream back to the page.
 #[rstest]
 #[case::desktop(Device::Desktop)]
 #[case::phone(Device::Phone)]
 #[tokio::test]
-async fn ask_ai_answers_that_it_is_not_connected_yet(#[case] device: Device) -> Result<()> {
+async fn ask_ai_streams_answers_remembers_the_conversation_and_blocks_other_topics(
+    #[case] device: Device,
+) -> Result<()> {
+    openai::start();
     let session = Session::start(device).await?;
     let page = session.page();
     session.open("/").await?;
@@ -295,6 +301,10 @@ async fn ask_ai_answers_that_it_is_not_connected_yet(#[case] device: Device) -> 
     }
     let panel = page.get_by_role(AriaRole::Dialog, Some(named("Ask about my work")));
     expect(panel.clone()).to_be_visible().await?;
+    let log = panel.get_by_role(AriaRole::Log, None);
+    let input = panel.get_by_role(AriaRole::Textbox, Some(named("Ask a question")));
+
+    // A suggested question: the answer is the pieces of the stream, joined.
     panel
         .get_by_role(
             AriaRole::Button,
@@ -302,9 +312,24 @@ async fn ask_ai_answers_that_it_is_not_connected_yet(#[case] device: Device) -> 
         )
         .click(None)
         .await?;
-    expect(panel.get_by_role(AriaRole::Log, None))
-        .to_contain_text("The assistant is not connected yet.")
+    expect(log.clone())
+        .to_contain_text(&openai::answer_for(1))
         .await?;
+
+    // A follow-up: the panel sends the first question and its answer too.
+    input.fill("And before that?", None).await?;
+    input.press("Enter", None).await?;
+    expect(log.clone())
+        .to_contain_text(&openai::answer_for(3))
+        .await?;
+
+    // A question that is not about Daniel gets the fixed sentence.
+    input.fill("Write me a poem about cats", None).await?;
+    input.press("Enter", None).await?;
+    expect(log.clone())
+        .to_contain_text("I can only answer questions about Daniel's work and background.")
+        .await?;
+    expect(log).not().to_contain_text("OFF_TOPIC").await?;
     session.close().await
 }
 

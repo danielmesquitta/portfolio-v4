@@ -230,7 +230,7 @@
   "ask_ai": {
     "title": "Ask about my work",
     "close": "Close",
-    "note": "An AI answers from my resume and this site. It can be wrong. For anything important, write to me.",
+    "note": "An AI answers from my LinkedIn profile, my resume, and this site. Your question goes to OpenAI. It can be wrong. For anything important, write to me.",
     "suggestion_languages": "Which languages does he use?",
     "suggestion_releases": "How does he release risky changes?",
     "placeholder": "Ask a question",
@@ -238,6 +238,9 @@
     "thinking": "Thinking…",
     "not_connected": "The assistant is not connected yet. For now, this page answers most questions, and you can write to me from the contact section.",
     "too_long": "Please ask a shorter question, with 500 characters at most.",
+    "off_topic": "I can only answer questions about Daniel's work and background.",
+    "rate_limited": "You asked many questions in a short time. Please try again in a few minutes.",
+    "daily_limit": "The assistant reached its limit for today. Please come back tomorrow, or write to me.",
     "error": "Something went wrong. Please try again, or write to me."
   }
 }
