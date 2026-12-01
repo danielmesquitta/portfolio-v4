@@ -1,0 +1,243 @@
+{
+  "meta": {
+    "title": "Daniel Mesquita · Engenheiro backend",
+    "description": "Engenheiro backend no Reddit. Há mais de 6 anos construo APIs e microsserviços em Go, Python e TypeScript.",
+    "not_found_title": "Página não encontrada · Daniel Mesquita"
+  },
+  "nav": {
+    "label": "Principal",
+    "home": "Início",
+    "work": "Trabalho",
+    "about": "Sobre",
+    "education": "Formação",
+    "writing": "Escrita",
+    "contact": "Contato",
+    "search": "Buscar",
+    "open_menu": "Abrir o menu",
+    "close_menu": "Fechar o menu",
+    "language": "Idioma",
+    "skip": "Pular para o conteúdo"
+  },
+  "language": {
+    "en": null,
+    "pt": null,
+    "es": null
+  },
+  "number": {
+    "group_separator": "."
+  },
+  "month": {
+    "m01": "janeiro",
+    "m02": "fevereiro",
+    "m03": "março",
+    "m04": "abril",
+    "m05": "maio",
+    "m06": "junho",
+    "m07": "julho",
+    "m08": "agosto",
+    "m09": "setembro",
+    "m10": "outubro",
+    "m11": "novembro",
+    "m12": "dezembro"
+  },
+  "month_short": {
+    "m01": "jan",
+    "m02": "fev",
+    "m03": "mar",
+    "m04": "abr",
+    "m05": "mai",
+    "m06": "jun",
+    "m07": "jul",
+    "m08": "ago",
+    "m09": "set",
+    "m10": "out",
+    "m11": "nov",
+    "m12": "dez"
+  },
+  "splash": {
+    "role": "Engenheiro backend"
+  },
+  "hero": {
+    "headline": "Acelero\nserviços lentos.",
+    "tagline": "Engenheiro backend no Reddit. Há mais de 6 anos construo APIs e microsserviços em Go, Python e TypeScript.",
+    "see_work": "Ver meu trabalho",
+    "resume": "Currículo",
+    "chart_title": "Requisições por segundo por core",
+    "rps": "requisições por segundo por core",
+    "caption": "O mesmo código do Reddit, antes e depois de eu migrá-lo de Python para Go."
+  },
+  "belief": {
+    "label": "No que acredito",
+    "statement": "Um serviço rápido\né um serviço barato.",
+    "method": "Por isso eu meço primeiro, mudo uma coisa e meço de novo.",
+    "latency_value": "½",
+    "latency_label": "da latência do mesmo código do Reddit depois da reescrita",
+    "savings_value": "US$ 4,5 mi",
+    "savings_label": "economizados por ano em infraestrutura no Reddit",
+    "cost_value": "20%",
+    "cost_label": "de custo a menos na API da Moss Earth depois dos ajustes",
+    "requests_value": "1 mi+",
+    "requests_label": "de requisições por dia nessa API"
+  },
+  "about": {
+    "heading": "Quem sou",
+    "photo_alt": "Daniel sentado em uma pedra à beira de um lago verde, com montanhas nevadas ao fundo.",
+    "bio": "Sou engenheiro backend, do Brasil. Comecei em 2020 na Flow Lab, uma agência de software, onde criei produtos para hospitais, fazendas e construtoras. Desde 2023 trabalho com sistemas backend: créditos de carbono na Moss Earth, saúde digital na Sword Health e agora o Reddit.",
+    "languages": "Idiomas",
+    "portuguese": "Português",
+    "native": "Nativo",
+    "english": "Inglês",
+    "fluent": "Fluente",
+    "spanish": "Espanhol",
+    "intermediate": "Intermediário",
+    "location": "Onde",
+    "country": "Brasil",
+    "remote_since": "Remoto desde 2023",
+    "now": "Agora",
+    "now_role": "Engenheiro backend no Reddit",
+    "now_study": "MBA em Engenharia de Software na USP, 2026–2027",
+    "stack": "Stack",
+    "teaching": "Ensino",
+    "at_reddit": "No Reddit",
+    "at_reddit_text": "Co-liderei um programa que ensinou desenvolvedores a usar IA na reescrita de Python para Go. Alguns prazos caíram pela metade.",
+    "on_linkedin": "No LinkedIn",
+    "on_linkedin_text": "Toda semana publico um post que explica um tema de backend para desenvolvedores Go. 21 mil pessoas acompanham."
+  },
+  "work": {
+    "heading": "Trabalho",
+    "intro": "Quatro empregos, com um projeto de cada. O mais recente vem primeiro.",
+    "problem": "Problema",
+    "approach": "Abordagem",
+    "outcome": "Resultado",
+    "stack": "Stack",
+    "reddit": {
+      "meta": "Reddit · Engenheiro backend · 2025–atual",
+      "location": "Remoto, San Francisco, EUA",
+      "title": "De Python para Go",
+      "summary": "Trechos críticos migrados de Python para Go, com metade da latência.",
+      "problem": "O código em Python atendia 11 requisições por segundo por core.",
+      "approach": "Uma reescrita em Go, lançada em etapas: tap compare, shadow traffic e depois feature flags. Também ensinei o time a usar IA na reescrita.",
+      "outcome": "Metade da latência, 15× mais requisições por core e cerca de US$ 4,5 mi economizados por ano.",
+      "image_alt": "Banner do Reddit com a frase “The heart of the internet”."
+    },
+    "sword": {
+      "meta": "Sword Health · Engenheiro backend · 2024–2025",
+      "location": "Remoto, Porto, Portugal",
+      "title": "Serviços da plataforma de saúde",
+      "summary": "Microsserviços por trás de uma plataforma web para clínicos e de um app para pacientes com mais de 100 mil downloads.",
+      "approach": "APIs REST e gRPC em Google Cloud Functions e Pub/Sub, com os testes escritos primeiro.",
+      "outcome": "Alta cobertura de testes e menos bugs repetidos.",
+      "image_alt": "Telas do app da Sword Health."
+    },
+    "moss": {
+      "meta": "Moss Earth · Engenheiro backend · 2023–2024",
+      "location": "Remoto, Montevidéu, Uruguai",
+      "title": "API para parceiros",
+      "summary": "Uma API com mais de 1 milhão de requisições por dia, mais rápida e cerca de 20% mais barata.",
+      "problem": "Parceiros como iFood e Gol enviavam mais de 1 milhão de requisições por dia.",
+      "approach": "Cache, índices no banco, views materializadas e ajustes de SQL, guiados por monitoramento.",
+      "outcome": "Cerca de 20% menos custo, respostas mais rápidas e trabalho automatizado para outros times.",
+      "image_alt": "Tela da plataforma da Moss Earth."
+    },
+    "flowlab": {
+      "meta": "Flow Lab · Desenvolvedor full-stack · 2020–2023",
+      "location": "Híbrido, Uberlândia, Brasil",
+      "title": "Software sob medida para clientes",
+      "summary": "Software feito sob encomenda para clientes de saúde, agricultura e construção.",
+      "problem": "Um hospital, uma empresa agrícola e construtoras precisavam de software feito para o seu jeito de trabalhar.",
+      "approach": "Conversei com médicos, gestores, engenheiros e agrônomos para entender os problemas deles. Depois construí e mantive os sistemas como desenvolvedor full-stack.",
+      "outcome": "Produtos como BomDia, MEDFY e Everest, entregues no prazo e dentro do orçamento.",
+      "image_alt": "A página inicial do site da Flow Lab."
+    }
+  },
+  "principles": {
+    "label": "Como penso",
+    "measure_title": "Medir primeiro.",
+    "measure_text": "Não adivinho onde um sistema está lento. Adiciono tracing e dashboards, leio os dados e só então mudo o código.",
+    "release_title": "Lançar em pequenos passos.",
+    "release_text": "O código novo roda ao lado do antigo antes que qualquer usuário dependa dele. Se as respostas forem diferentes, eu descubro primeiro.",
+    "write_title": "Registrar por escrito.",
+    "write_text": "Um guia dura mais que uma reunião. Escrevo para que a próxima pessoa não precise perguntar."
+  },
+  "education": {
+    "heading": "Formação",
+    "degrees": "Graduação",
+    "courses": "Cursos",
+    "certificate": "Ver certificado",
+    "usp_title": "MBA em Engenharia de Software",
+    "usp_subtitle": "Universidade de São Paulo",
+    "estacio_title": "Ciência da Computação",
+    "estacio_subtitle": "Uberlândia, Brasil",
+    "ufu_title": "Ciência da Computação",
+    "ufu_subtitle": "Universidade Federal de Uberlândia",
+    "relational_databases": "Bancos de dados relacionais",
+    "microservices": "Microsserviços"
+  },
+  "writing": {
+    "heading": "Escrita",
+    "intro": "Toda semana explico um tema de backend no LinkedIn. Estes são os posts de que as pessoas mais gostaram.",
+    "see_all": "Ver todos os posts no LinkedIn",
+    "position_range": "{{ first }}–{{ last }} de {{ total }}",
+    "position_one": "{{ first }} de {{ total }}",
+    "previous": "Posts anteriores",
+    "next": "Próximos posts",
+    "likes": "curtidas",
+    "comments": "comentários",
+    "opens_linkedin": "abre no LinkedIn"
+  },
+  "contact": {
+    "heading": "Escreva\npara mim.",
+    "text": "Minha caixa de entrada está sempre aberta. Se você tem uma pergunta, ou só quer dizer oi, farei o possível para responder.",
+    "email": "Enviar um e-mail"
+  },
+  "footer": {
+    "copyright": "© {{ year }} Daniel Mesquita",
+    "built_with": "Feito com Rust, Leptos e Axum."
+  },
+  "not_found": {
+    "text": "Esta página não existe.",
+    "home": "Ir para a página inicial"
+  },
+  "quick_menu": {
+    "title": "Menu rápido",
+    "placeholder": "Buscar páginas e ações",
+    "go_to": "Ir para",
+    "actions": "Ações",
+    "copy_email": "Copiar endereço de e-mail",
+    "copied": "Endereço de e-mail copiado",
+    "open_resume": "Abrir currículo",
+    "open_terminal": "Abrir terminal",
+    "ask_ai": "Perguntar à IA",
+    "switch_to_en": "Mudar para inglês",
+    "switch_to_pt": "Mudar para português",
+    "switch_to_es": "Mudar para espanhol",
+    "no_result": "Nenhum resultado para \"{{ query }}\".",
+    "no_result_hint": "Tente \"trabalho\" ou \"e-mail\".",
+    "hint_move": "mover",
+    "hint_open": "abrir",
+    "hint_close": "fechar"
+  },
+  "terminal": {
+    "title": "Terminal",
+    "close": "Fechar o terminal",
+    "input_label": "Comando",
+    "intro": "Digite \"help\" para ver os comandos.",
+    "whoami": "Daniel Mesquita. Engenheiro backend no Reddit.",
+    "contact": "E-mail: {{ email }}",
+    "resume": "Abrindo o currículo em uma nova aba.",
+    "unknown": "Comando não encontrado: {{ command }}. Digite \"help\" para ver os comandos."
+  },
+  "ask_ai": {
+    "title": "Pergunte sobre meu trabalho",
+    "close": "Fechar",
+    "note": "Uma IA responde com base no meu currículo e neste site. Ela pode errar. Para algo importante, escreva para mim.",
+    "suggestion_languages": "Quais linguagens ele usa?",
+    "suggestion_releases": "Como ele lança mudanças arriscadas?",
+    "placeholder": "Faça uma pergunta",
+    "send": "Enviar",
+    "thinking": "Pensando…",
+    "not_connected": "O assistente ainda não está conectado. Por enquanto, esta página responde à maioria das perguntas, e você pode me escrever pela seção de contato.",
+    "too_long": "Faça uma pergunta mais curta, com no máximo 500 caracteres.",
+    "error": "Algo deu errado. Tente de novo ou escreva para mim."
+  }
+}

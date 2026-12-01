@@ -1,0 +1,107 @@
+//! The frame every home page section shares: ground color, grid lines, padding.
+
+use leptos::html;
+use leptos::prelude::*;
+use leptos_use::{UseIntersectionObserverOptions, use_intersection_observer_with_options};
+use tw_merge::tw_merge;
+
+/// The ground of a section. Paper flips the color tokens to the white set.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Ground {
+    #[default]
+    Dark,
+    Paper,
+}
+
+/// The id of the section in view, which the navigation shows as active.
+///
+/// The home page provides it. Each `Section` with an id reports itself when it
+/// crosses the middle of the window.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ActiveSection(pub(crate) RwSignal<Option<&'static str>>);
+
+/// One full-width section of the home page.
+///
+/// `class` styles the inner column. It merges with the default padding and gap,
+/// so a section can change either.
+#[component]
+pub(crate) fn Section(
+    #[prop(optional)] id: Option<&'static str>,
+    #[prop(optional)] ground: Ground,
+    #[prop(optional, into)] class: String,
+    #[prop(optional, into)] labelledby: Option<&'static str>,
+    children: Children,
+) -> impl IntoView {
+    let node = NodeRef::<html::Section>::new();
+
+    if let (Some(id), Some(active)) = (id, use_context::<ActiveSection>()) {
+        // A thin band in the middle of the window: the section that covers it
+        // is the one the reader is looking at.
+        use_intersection_observer_with_options(
+            node,
+            move |entries, _| {
+                if entries
+                    .iter()
+                    .any(leptos::web_sys::IntersectionObserverEntry::is_intersecting)
+                {
+                    active.0.set(Some(id));
+                }
+            },
+            UseIntersectionObserverOptions::default().root_margin("-45% 0px -50% 0px".to_string()),
+        );
+    }
+
+    let ground_class = match ground {
+        Ground::Dark => "",
+        Ground::Paper => "ground-paper",
+    };
+
+    view! {
+        <section
+            id=id
+            node_ref=node
+            aria-labelledby=labelledby
+            class=format!("relative bg-background text-foreground {ground_class}")
+        >
+            <GridLines />
+            <div class=tw_merge!(
+                "relative mx-auto flex w-full max-w-[1440px] flex-col gap-10 px-5 py-20 lg:gap-16 lg:px-20 lg:py-32",
+                class
+            )>{children()}</div>
+        </section>
+    }
+}
+
+/// The five thin vertical lines behind each desktop section: the two edges of
+/// the content column and the middle of each gap in its four-column grid.
+#[component]
+pub(crate) fn GridLines() -> impl IntoView {
+    view! {
+        <div
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-0 mx-auto hidden w-full max-w-[1440px] px-20 lg:block"
+        >
+            <div class="relative h-full">
+                <span class="absolute inset-y-0 left-0 w-px bg-grid-line"></span>
+                <span class="absolute inset-y-0 left-[calc((100%-72px)/4+12px)] w-px bg-grid-line"></span>
+                <span class="absolute inset-y-0 left-1/2 w-px bg-grid-line"></span>
+                <span class="absolute inset-y-0 left-[calc((100%-72px)*3/4+60px)] w-px bg-grid-line"></span>
+                <span class="absolute inset-y-0 right-0 w-px bg-grid-line"></span>
+            </div>
+        </div>
+    }
+}
+
+/// The small label with a blue square, such as "What I believe".
+#[component]
+pub(crate) fn SectionLabel(
+    #[prop(optional)] id: Option<&'static str>,
+    children: Children,
+) -> impl IntoView {
+    view! {
+        <p id=id class="flex items-center gap-3 type-label-lg">
+            <span aria-hidden="true" class="size-2 bg-primary"></span>
+            {children()}
+        </p>
+    }
+}
