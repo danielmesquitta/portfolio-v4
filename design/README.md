@@ -117,6 +117,7 @@ not animate. Without JavaScript the attribute is never set, so nothing hides.
 | Arrows move, rows shift, footer links underline under the pointer | Tailwind classes in `cards.rs`, `.link-grow` |
 | Ask AI: messages rise in, thinking dots pulse | `.msg-in` and `.dots` in CSS                       |
 | Terminal: new lines fade in            | `.line-in` in CSS                                         |
+| Terminal: the title bar drags the window | `Drag` in `src/overlays/terminal.rs`, `offset` on `Modal` |
 
 ## Content gaps
 

@@ -7,7 +7,7 @@
 use std::time::Duration;
 
 use e2e::{Device, Javascript, Motion, Session, Settings, Splash, openai};
-use playwright_rs::{AriaRole, GetByRoleOptions, Page, Result, expect, expect_page};
+use playwright_rs::{AriaRole, GetByRoleOptions, Locator, Page, Result, expect, expect_page};
 use rstest::rstest;
 
 /// Matches an element by its accessible name: a case-insensitive substring, as
@@ -371,6 +371,113 @@ async fn the_quick_menu_opens_the_terminal_which_runs_commands(
     input.fill("exit", None).await?;
     input.press("Enter", None).await?;
     expect(terminal).to_be_hidden().await?;
+    session.close().await
+}
+
+/// Opens the terminal from the quick menu.
+async fn open_terminal(page: &Page) -> Result<Locator> {
+    let keyboard = page.keyboard();
+    keyboard.press("ControlOrMeta+k", None).await?;
+    keyboard.type_text("terminal", None).await?;
+    keyboard.press("Enter", None).await?;
+    let terminal = page.get_by_role(AriaRole::Dialog, Some(named("Terminal")));
+    // The open animation scales the window. Wait for its end, so that the
+    // window has its final size.
+    expect(terminal.clone())
+        .to_have_css("scale", "none")
+        .await?;
+    Ok(terminal)
+}
+
+/// A point on the title bar of the terminal that is not on the close button:
+/// the middle of the window name.
+async fn title_bar_grip(terminal: &Locator) -> Result<(f64, f64)> {
+    let name = terminal
+        .get_by_text("daniel@portfolio", true)
+        .bounding_box()
+        .await?
+        .expect("the window name is on the page");
+    Ok((name.x + name.width / 2.0, name.y + name.height / 2.0))
+}
+
+/// Presses the mouse at `from`, moves it to `to`, and releases it.
+async fn drag(page: &Page, from: (f64, f64), to: (f64, f64)) -> Result<()> {
+    let mouse = page.mouse();
+    mouse.move_to(from.0, from.1, None).await?;
+    mouse.down(None).await?;
+    mouse.move_to(to.0, to.1, None).await?;
+    mouse.up(None).await
+}
+
+/// The free space between the terminal and the viewport, in whole pixels:
+/// left, top, right, bottom.
+async fn terminal_gaps(page: &Page) -> Result<Vec<i64>> {
+    page.evaluate(
+        "() => {
+            const box = document.querySelector('dialog[open]').getBoundingClientRect();
+            const root = document.documentElement;
+            return [box.left, box.top, root.clientWidth - box.right, root.clientHeight - box.bottom]
+                .map(Math.round);
+        }",
+        None::<&()>,
+    )
+    .await
+}
+
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[tokio::test]
+async fn the_title_bar_drags_the_terminal_inside_the_viewport(
+    #[case] device: Device,
+) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    session.open("/").await?;
+    let terminal = open_terminal(page).await?;
+    let centered = terminal_gaps(page).await?;
+
+    let grip = title_bar_grip(&terminal).await?;
+    drag(page, grip, (grip.0 + 200.0, grip.1 + 100.0)).await?;
+    expect(terminal.clone())
+        .to_have_css("transform", "matrix(1, 0, 0, 1, 200, 100)")
+        .await?;
+
+    // The command input has the focus again, so the keys go to the terminal.
+    let keyboard = page.keyboard();
+    keyboard.type_text("whoami", None).await?;
+    keyboard.press("Enter", None).await?;
+    expect(terminal.get_by_role(AriaRole::Log, None))
+        .to_contain_text("Backend engineer at Reddit.")
+        .await?;
+
+    // A drag past a corner stops at the edges of the viewport.
+    drag(page, title_bar_grip(&terminal).await?, (1439.0, 899.0)).await?;
+    let gaps = terminal_gaps(page).await?;
+    assert_eq!(
+        gaps[2..],
+        [0, 0],
+        "the window is not at the right and bottom edges"
+    );
+    drag(page, title_bar_grip(&terminal).await?, (0.0, 0.0)).await?;
+    let gaps = terminal_gaps(page).await?;
+    assert_eq!(
+        gaps[..2],
+        [0, 0],
+        "the window is not at the left and top edges"
+    );
+
+    // The next open starts in the center.
+    keyboard.press("Escape", None).await?;
+    expect(terminal.clone()).to_be_hidden().await?;
+    let terminal = open_terminal(page).await?;
+    expect(terminal)
+        .to_have_css("transform", "matrix(1, 0, 0, 1, 0, 0)")
+        .await?;
+    assert_eq!(
+        terminal_gaps(page).await?,
+        centered,
+        "the window did not return to the center"
+    );
     session.close().await
 }
 

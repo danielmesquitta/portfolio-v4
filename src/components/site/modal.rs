@@ -47,15 +47,27 @@ pub(crate) fn use_overlay() -> OpenOverlay {
 ///
 /// A click on the dark layer closes it. Its content must fill the dialog box,
 /// so that a click inside never lands on the `<dialog>` element itself.
+///
+/// `offset` moves the dialog away from the center, in pixels (x, y). It uses
+/// the `transform` property, which has no transition, so the dialog follows
+/// the signal at once. The open and close animations use `scale` and
+/// `translate`, which are separate properties.
 #[component]
 pub(crate) fn Modal(
     overlay: Overlay,
     #[prop(into)] label: Signal<String>,
     #[prop(optional, into)] class: String,
+    #[prop(optional, into)] offset: Option<Signal<(f64, f64)>>,
     children: Children,
 ) -> impl IntoView {
     let state = use_overlay();
     let dialog = NodeRef::<html::Dialog>::new();
+    let transform = move || {
+        offset.map(|offset| {
+            let (x, y) = offset.get();
+            format!("translate({x}px, {y}px)")
+        })
+    };
 
     Effect::new(move |_| {
         let open = state.is_open(overlay);
@@ -94,6 +106,7 @@ pub(crate) fn Modal(
                 "overlay m-auto max-h-none max-w-none bg-transparent p-0 text-foreground backdrop:bg-black/70",
                 class
             )
+            style:transform=transform
             on:close=on_close
             on:click=on_click
         >
