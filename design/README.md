@@ -48,6 +48,7 @@ The content column is 1280 px wide at most, with 80 px sides on desktop and 20 p
 | Quick menu             | `src/overlays/quick_menu.rs`           | `Modal`, Rust/UI `Kbd`, `Separator`          |
 | Terminal               | `src/overlays/terminal.rs`             | `Modal`, Rust/UI `Separator`                 |
 | Ask AI                 | `src/overlays/ask_ai.rs`, `src/ask.rs` | `Modal`, Rust/UI `Separator`                 |
+| Ask AI button          | `src/overlays/ask_ai.rs` (`AskAiButton`) | `Icon`                                     |
 | Phone menu             | `src/overlays/phone_menu.rs`           | `Modal`, `LangSwitch`                        |
 | Splash                 | `src/overlays/mod.rs` (`Splash`)       | CSS only (`.splash` in `style/tailwind.css`) |
 | 404 page               | `src/pages.rs` (`NotFoundPage`)        | `button_class`                               |

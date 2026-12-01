@@ -70,6 +70,9 @@ server reads it when it starts. A host sets them as real environment variables.
 
 ## Ask AI
 
+A visitor opens the chat panel in three ways: the Ask AI button, which stays at the bottom right
+of the window, the quick menu (⌘K), and the phone menu.
+
 The chat panel sends the conversation to the server function `ask` (`src/ask.rs`). The server
 calls an OpenAI model and streams the answer back word by word.
 
