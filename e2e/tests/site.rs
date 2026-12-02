@@ -445,9 +445,16 @@ async fn the_title_bar_drags_the_terminal_inside_the_viewport(
 
     let grip = title_bar_grip(&terminal).await?;
     drag(page, grip, (grip.0 + 200.0, grip.1 + 100.0)).await?;
-    expect(terminal.clone())
-        .to_have_css("transform", "matrix(1, 0, 0, 1, 200, 100)")
-        .await?;
+    assert_eq!(
+        terminal_gaps(page).await?,
+        [
+            centered[0] + 200,
+            centered[1] + 100,
+            centered[2] - 200,
+            centered[3] - 100
+        ],
+        "the window did not follow the pointer"
+    );
 
     // The command input has the focus again, so the keys go to the terminal.
     let keyboard = page.keyboard();
@@ -476,10 +483,7 @@ async fn the_title_bar_drags_the_terminal_inside_the_viewport(
     // The next open starts in the center.
     keyboard.press("Escape", None).await?;
     expect(terminal.clone()).to_be_hidden().await?;
-    let terminal = open_terminal(page).await?;
-    expect(terminal)
-        .to_have_css("transform", "matrix(1, 0, 0, 1, 0, 0)")
-        .await?;
+    open_terminal(page).await?;
     assert_eq!(
         terminal_gaps(page).await?,
         centered,
@@ -488,12 +492,13 @@ async fn the_title_bar_drags_the_terminal_inside_the_viewport(
     session.close().await
 }
 
-/// The box of the terminal in whole pixels: left, top, right, bottom.
+/// The box of the terminal in pixels: left, top, right, bottom. The numbers
+/// are not rounded, so a test sees a window that is between two pixels.
 async fn terminal_box(page: &Page) -> Result<[f64; 4]> {
     page.evaluate(
         "() => {
             const box = document.querySelector('dialog[open]').getBoundingClientRect();
-            return [box.left, box.top, box.right, box.bottom].map(Math.round);
+            return [box.left, box.top, box.right, box.bottom];
         }",
         None::<&()>,
     )
@@ -518,23 +523,31 @@ async fn the_edges_resize_the_terminal_inside_the_viewport(#[case] device: Devic
 
     // The bottom-right corner moves the right and bottom edges. A press 2 px
     // inside the window is on the handle.
+    //
+    // The new size is odd on both axes, so the center of the window is on half
+    // a pixel. The edges must still be on whole pixels, and the window must
+    // have no transform: a transform would draw them between two pixels, and
+    // the edges that should stay would jump by a pixel during the resize.
     drag(
         page,
         (right - 2.0, bottom - 2.0),
-        (right + 98.0, bottom + 58.0),
+        (right + 99.0, bottom + 59.0),
     )
     .await?;
     assert_eq!(
         terminal_box(page).await?,
-        [left, top, right + 100.0, bottom + 60.0],
+        [left, top, right + 101.0, bottom + 61.0],
         "the corner did not move only the right and bottom edges"
     );
+    expect(terminal.clone())
+        .to_have_css("transform", "none")
+        .await?;
 
     // The left edge moves alone, and only sideways.
-    drag(page, (left + 2.0, top + 290.0), (left - 48.0, top + 400.0)).await?;
+    drag(page, (left + 2.0, top + 290.0), (left - 47.0, top + 400.0)).await?;
     assert_eq!(
         terminal_box(page).await?,
-        [left - 50.0, top, right + 100.0, bottom + 60.0],
+        [left - 49.0, top, right + 101.0, bottom + 61.0],
         "the left edge did not move alone"
     );
 
@@ -547,7 +560,7 @@ async fn the_edges_resize_the_terminal_inside_the_viewport(#[case] device: Devic
         .await?;
 
     // A resize past a corner stops at the edges of the viewport.
-    drag(page, (right + 98.0, bottom + 58.0), (1439.0, 899.0)).await?;
+    drag(page, (right + 99.0, bottom + 59.0), (1439.0, 899.0)).await?;
     assert_eq!(
         terminal_gaps(page).await?[2..],
         [0, 0],

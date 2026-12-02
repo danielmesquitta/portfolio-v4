@@ -48,10 +48,15 @@ pub(crate) fn use_overlay() -> OpenOverlay {
 /// A click on the dark layer closes it. Its content must fill the dialog box,
 /// so that a click inside never lands on the `<dialog>` element itself.
 ///
-/// `offset` moves the dialog away from the center, in pixels (x, y). It uses
-/// the `transform` property, which has no transition, so the dialog follows
-/// the signal at once. The open and close animations use `scale` and
-/// `translate`, which are separate properties.
+/// `offset` moves the dialog away from the center, in pixels (x, y). The
+/// browser centers the dialog between its `left` and the right edge of the
+/// viewport, so a `left` of twice the offset moves the center by the offset.
+/// `top` works the same way.
+///
+/// The offset is not a `transform`. A window with an odd width has its center
+/// on half a pixel, and so has its offset. The layout adds the two halves to
+/// a whole pixel, but a transform is applied after the browser has rounded
+/// the box, so the dialog would be drawn between two pixels.
 #[component]
 pub(crate) fn Modal(
     overlay: Overlay,
@@ -62,12 +67,8 @@ pub(crate) fn Modal(
 ) -> impl IntoView {
     let state = use_overlay();
     let dialog = NodeRef::<html::Dialog>::new();
-    let transform = move || {
-        offset.map(|offset| {
-            let (x, y) = offset.get();
-            format!("translate({x}px, {y}px)")
-        })
-    };
+    let left = move || offset.map(|offset| format!("{}px", 2.0 * offset.get().0));
+    let top = move || offset.map(|offset| format!("{}px", 2.0 * offset.get().1));
 
     Effect::new(move |_| {
         let open = state.is_open(overlay);
@@ -106,7 +107,8 @@ pub(crate) fn Modal(
                 "overlay m-auto max-h-none max-w-none bg-transparent p-0 text-foreground backdrop:bg-black/70",
                 class
             )
-            style:transform=transform
+            style:left=left
+            style:top=top
             on:close=on_close
             on:click=on_click
         >
