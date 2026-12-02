@@ -244,6 +244,7 @@
     "off_topic": "I can only answer questions about Daniel's work and background.",
     "rate_limited": "You asked many questions in a short time. Please try again in a few minutes.",
     "daily_limit": "The assistant reached its limit for today. Please come back tomorrow, or write to me.",
+    "unavailable": "The assistant is not available right now. Please try again in a few minutes, or write to me.",
     "error": "Something went wrong. Please try again, or write to me."
   }
 }

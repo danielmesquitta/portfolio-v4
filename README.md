@@ -17,7 +17,7 @@ make dev     # http://127.0.0.1:3000, rebuilds when a file changes
 ## Check it
 
 ```sh
-make check       # formatting, clippy, and the Rust tests in tests/
+make check       # formatting, clippy, and the Rust tests (needs Docker, see below)
 make e2e-setup   # once: the Chromium for the browser tests
 make e2e         # builds the site, starts it, and runs the browser tests in e2e/
 make ask-eval    # asks the real Ask AI model about 30 test questions (see "Ask AI")
@@ -26,6 +26,10 @@ make ask-eval    # asks the real Ask AI model about 30 test questions (see "Ask 
 The project needs no Node. The browser tests (`e2e/tests/site.rs`) use
 [playwright-rs](https://github.com/padamson/playwright-rust), which downloads its own Playwright
 driver on the first build. `tests/` holds the fast tests that need no server.
+
+`make check` needs a running Docker. The tests of the Ask AI limits each start a Redis
+container with [testcontainers](https://github.com/testcontainers/testcontainers-rs) and
+remove it when they end (`src/ask/limit/redis.rs`).
 
 ## Addresses
 
@@ -64,6 +68,8 @@ Fonts are files in `public/fonts/`. Update them with `make update-fonts`.
 | `OPENAI_REASONING_EFFORT` | `low`, `medium`, or `high`. Default: `medium`.            |
 | `OPENAI_BASE_URL`   | Another server that speaks the OpenAI API. `make e2e` sets it to a local stand-in. |
 | `CLIENT_IP_HEADER`  | The header where a proxy writes the visitor's address, such as `x-forwarded-for`. Set it behind a proxy, or all visitors share one question limit. |
+| `REDIS_URL`         | A Redis store that counts the Ask AI questions for all servers, such as `rediss://default:password@host:6379`. Unset, each server counts in its own memory. |
+| `ASK_LIMIT_SECRET`  | The secret key of the hash that hides visitor addresses in that store. Needed with `REDIS_URL`, and the same on all servers. Create one with `openssl rand -hex 32`. |
 
 On your machine, put these in a `.env` file (copy `.env.example`). Git ignores `.env`, and the
 server reads it when it starts. A host sets them as real environment variables.
@@ -90,12 +96,31 @@ When two sources disagree, the model follows the one that comes first.
 question the model answers the marker `OFF_TOPIC`, and the server shows a fixed sentence
 instead. The rules are in `src/ask/knowledge.rs`.
 
-**Limits.** One address may ask 20 questions in 10 minutes, and the whole site 300 a day
-(`src/ask/limit.rs`). The counts live in memory, so a restart resets them. Also set a monthly
-budget in the OpenAI dashboard.
+**Limits.** One visitor may ask 20 questions in 10 minutes, and the whole site 300 a day
+(`src/ask/limit.rs`). A visitor is one IPv4 address or one IPv6 /64 network. Also set a
+monthly budget in the OpenAI dashboard.
+
+The counts live in one of two places:
+
+- **In memory**, when `REDIS_URL` is not set. A restart resets the counts, and two servers
+  would each count alone. This is right for one server and for development.
+- **In a Redis store**, when `REDIS_URL` is set. All servers share one count, and a restart
+  keeps it. Use this when more than one server runs, or when the host stops and starts
+  servers often. Any server that speaks the Redis protocol works, such as Valkey. Put the
+  store in the same region as the servers: every question waits for one answer from it.
+
+When the store does not answer in 1 second, the chat says that it is not available right
+now, and the question does not reach OpenAI. The rest of the site does not use the store. A
+wrong `REDIS_URL`, or one without `ASK_LIMIT_SECRET`, stops the server at the start.
+
+To try the store on your machine, run `make redis-up` (it needs Docker, see `compose.yaml`)
+and put `REDIS_URL=redis://127.0.0.1:6379` and any `ASK_LIMIT_SECRET` in `.env`.
+`make redis-down` stops it.
 
 **Privacy.** The server stores no question and writes none to the log. The request asks
-OpenAI not to store it (`store: false`).
+OpenAI not to store it (`store: false`). The Redis store holds no address: the key of a
+visitor is a hash of the address, made with `ASK_LIMIT_SECRET`, and it expires after 10
+minutes.
 
 **Check the model.** `make check` and `make e2e` never call OpenAI. `make ask-eval` does: it
 asks the real model the questions in `src/ask/eval.rs` and checks each answer. Run it after

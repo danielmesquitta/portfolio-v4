@@ -91,6 +91,26 @@ ask-eval: ## Check the answers of the real Ask AI model (needs OPENAI_API_KEY, c
 	cargo test --features ssr --lib -- --ignored --nocapture ask::
 
 # ---------------------------------------------------------------------------
+# Redis (the shared store of the Ask AI limits)
+
+# compose.yaml describes a Redis for this machine. The server uses it when .env
+# has REDIS_URL=redis://127.0.0.1:6379 and an ASK_LIMIT_SECRET. Without
+# REDIS_URL the server counts in memory and needs no Redis.
+# The tests do not use it: each test of the Redis limiter starts a Redis
+# container of its own (src/ask/limit/redis.rs).
+# Set REDIS_PORT when port 6379 is taken.
+REDIS_PORT ?= 6379
+export REDIS_PORT
+
+.PHONY: redis-up
+redis-up: ## Start a local Redis at 127.0.0.1:6379 (needs Docker)
+	docker compose up --detach --wait redis
+
+.PHONY: redis-down
+redis-down: ## Stop the local Redis (its counts are gone)
+	docker compose down
+
+# ---------------------------------------------------------------------------
 # Rust/UI components
 
 # Usage: make add NAME=card, or several at once: make add NAME="card dialog".

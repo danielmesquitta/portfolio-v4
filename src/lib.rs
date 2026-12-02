@@ -31,7 +31,7 @@ use translations::i18n;
 )]
 mod ask;
 #[cfg(feature = "ssr")]
-pub use ask::AskState;
+pub use ask::{AskConfigError, AskState};
 mod components;
 mod data;
 mod locale;

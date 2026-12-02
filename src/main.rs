@@ -21,7 +21,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let leptos_options = get_configuration(None)?.leptos_options;
     let addr = leptos_options.site_addr;
     let routes = generate_route_list(App);
-    let ask = AskState::from_env().await;
+    let ask = AskState::from_env().await?;
 
     let app = Router::new()
         // The pages, and one route for each server function, such as

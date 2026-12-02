@@ -244,6 +244,7 @@
     "off_topic": "Só posso responder a perguntas sobre o trabalho e a trajetória do Daniel.",
     "rate_limited": "Você fez muitas perguntas em pouco tempo. Tente de novo em alguns minutos.",
     "daily_limit": "O assistente atingiu o limite de hoje. Volte amanhã ou escreva para mim.",
+    "unavailable": "O assistente não está disponível agora. Tente de novo em alguns minutos ou escreva para mim.",
     "error": "Algo deu errado. Tente de novo ou escreva para mim."
   }
 }

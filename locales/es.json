@@ -244,6 +244,7 @@
     "off_topic": "Solo puedo responder preguntas sobre el trabajo y la trayectoria de Daniel.",
     "rate_limited": "Hiciste muchas preguntas en poco tiempo. Inténtalo de nuevo en unos minutos.",
     "daily_limit": "El asistente alcanzó su límite de hoy. Vuelve mañana o escríbeme.",
+    "unavailable": "El asistente no está disponible ahora. Inténtalo de nuevo en unos minutos o escríbeme.",
     "error": "Algo salió mal. Inténtalo de nuevo o escríbeme."
   }
 }

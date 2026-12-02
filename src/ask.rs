@@ -27,7 +27,7 @@ mod openai;
 mod state;
 
 #[cfg(feature = "ssr")]
-pub use state::AskState;
+pub use state::{AskConfigError, AskState};
 
 /// The longest question the panel sends and the server accepts.
 pub(crate) const MAX_QUESTION_CHARS: usize = 500;
@@ -63,8 +63,9 @@ pub(crate) struct Turn {
 ///
 /// These cases get a normal answer in `locale` instead of an error, so the
 /// panel shows them like any answer: the question is too long, no API key is
-/// set, a limit is reached, the question is not about Daniel, or the model
-/// fails before its first word.
+/// set, a limit is reached, the store that counts the questions does not
+/// answer, the question is not about Daniel, or the model fails before its
+/// first word.
 ///
 /// # Errors
 ///
@@ -74,8 +75,6 @@ pub(crate) struct Turn {
 // It stays the same from build to build, so a script can call it.
 #[server(endpoint = "ask", input = Json, output = StreamingText)]
 pub(crate) async fn ask(turns: Vec<Turn>, locale: Locale) -> Result<TextStream, ServerFnError> {
-    use std::time::Instant;
-
     use futures::StreamExt;
 
     use crate::i18n::td_string;
@@ -92,13 +91,11 @@ pub(crate) async fn ask(turns: Vec<Turn>, locale: Locale) -> Result<TextStream, 
     let Some(model) = state.model() else {
         return Ok(fixed(td_string!(locale, ask_ai.not_connected)));
     };
-    match state
-        .limiter()
-        .check(client_ip(&state).await?, Instant::now())
-    {
+    match state.limiter().check(client_ip(&state).await?).await {
         Verdict::Allowed => {}
         Verdict::VisitorLimit => return Ok(fixed(td_string!(locale, ask_ai.rate_limited))),
         Verdict::DailyLimit => return Ok(fixed(td_string!(locale, ask_ai.daily_limit))),
+        Verdict::Unavailable => return Ok(fixed(td_string!(locale, ask_ai.unavailable))),
     }
 
     let answer = model.answer(state.knowledge().prompt(), turns, locale);
