@@ -34,10 +34,10 @@ async fn expect_headline(page: &Page, words: &str) -> Result<()> {
 // Languages
 
 #[rstest]
-#[case::root("/", "en", "I make slow")]
-#[case::english("/en", "en", "I make slow")]
-#[case::portuguese("/pt", "pt", "Acelero")]
-#[case::spanish("/es", "es", "Acelero")]
+#[case::root("/", "en", "I scale systems")]
+#[case::english("/en", "en", "I scale systems")]
+#[case::portuguese("/pt", "pt", "Escalo sistemas")]
+#[case::spanish("/es", "es", "Escalo sistemas")]
 #[tokio::test]
 async fn each_address_shows_its_language(
     #[values(Device::Desktop, Device::Phone)] device: Device,
@@ -109,14 +109,14 @@ async fn the_language_switch_changes_the_text_and_the_address(
         .click(None)
         .await?;
     expect_page(page).to_have_url_regex("/pt$").await?;
-    expect_headline(page, "Acelero").await?;
+    expect_headline(page, "Escalo sistemas").await?;
 
     switch
         .get_by_role(AriaRole::Link, Some(named("English")))
         .click(None)
         .await?;
     expect_page(page).to_have_url_regex("/$").await?;
-    expect_headline(page, "I make slow").await?;
+    expect_headline(page, "I scale systems").await?;
     session.close().await
 }
 
@@ -129,7 +129,7 @@ async fn a_portuguese_browser_goes_from_root_to_pt(#[case] device: Device) -> Re
     let page = session.page();
     session.open("/").await?;
     expect_page(page).to_have_url_regex("/pt$").await?;
-    expect_headline(page, "Acelero").await?;
+    expect_headline(page, "Escalo sistemas").await?;
     session.close().await
 }
 
@@ -191,9 +191,10 @@ async fn the_numbers_count_up_to_their_final_value(#[case] device: Device) -> Re
     stats.scroll_into_view_if_needed().await?;
     expect(stats.clone())
         .with_timeout(Duration::from_secs(5))
-        .to_contain_text("$4.5M")
+        .to_contain_text("$4.97M")
         .await?;
-    expect(stats).to_contain_text("20%").await?;
+    expect(stats.clone()).to_contain_text("20%").await?;
+    expect(stats).to_contain_text("130M+").await?;
     session.close().await
 }
 
@@ -288,6 +289,50 @@ async fn the_page_never_scrolls_sideways(#[case] device: Device) -> Result<()> {
     session.close().await
 }
 
+/// On desktop, each work card has a fixed 640 px height with `overflow-hidden`.
+/// Verify that no card clips its text or tag list at standard or narrow desktop widths.
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[tokio::test]
+async fn work_cards_never_clip_vertically_on_desktop(#[case] device: Device) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    for width in [1440, 1024] {
+        page.set_viewport_size(Viewport { width, height: 900 })
+            .await?;
+        for path in ["/", "/pt", "/es"] {
+            session.open(path).await?;
+            let clipped: Vec<String> = page
+                .evaluate(
+                    "() => [...document.querySelectorAll('.deck > li > div')]
+                        .flatMap((card) => {
+                            const article = card.querySelector('article');
+                            if (!article) return [];
+                            const cardBox = card.getBoundingClientRect();
+                            const last = article.lastElementChild;
+                            const lastBottom = last ? last.getBoundingClientRect().bottom : 0;
+                            const overflow = Math.max(
+                                article.scrollHeight - card.clientHeight,
+                                Math.round(lastBottom - cardBox.bottom),
+                            );
+                            if (overflow > 1) {
+                                const title = article.querySelector('h3')?.textContent ?? '?';
+                                return [`${title}: +${overflow}px`];
+                            }
+                            return [];
+                        })",
+                    None::<&()>,
+                )
+                .await?;
+            assert!(
+                clipped.is_empty(),
+                "work card overflow on {path} at {width}px: {clipped:?}"
+            );
+        }
+    }
+    session.close().await
+}
+
 // ---------------------------------------------------------------------------
 // Quick menu and terminal (desktop only: the phone has no shortcut or search
 // button)
@@ -366,7 +411,7 @@ async fn the_quick_menu_opens_the_terminal_which_runs_commands(
     input.fill("whoami", None).await?;
     input.press("Enter", None).await?;
     expect(log.clone())
-        .to_contain_text("Backend engineer at Reddit.")
+        .to_contain_text("Software Engineer at Reddit.")
         .await?;
 
     input.fill("deploy", None).await?;
@@ -461,7 +506,7 @@ async fn the_title_bar_drags_the_terminal_inside_the_viewport(
     keyboard.type_text("whoami", None).await?;
     keyboard.press("Enter", None).await?;
     expect(terminal.get_by_role(AriaRole::Log, None))
-        .to_contain_text("Backend engineer at Reddit.")
+        .to_contain_text("Software Engineer at Reddit.")
         .await?;
 
     // A drag past a corner stops at the edges of the viewport.
@@ -556,7 +601,7 @@ async fn the_edges_resize_the_terminal_inside_the_viewport(#[case] device: Devic
     keyboard.type_text("whoami", None).await?;
     keyboard.press("Enter", None).await?;
     expect(terminal.get_by_role(AriaRole::Log, None))
-        .to_contain_text("Backend engineer at Reddit.")
+        .to_contain_text("Software Engineer at Reddit.")
         .await?;
 
     // A resize past a corner stops at the edges of the viewport.
@@ -1071,7 +1116,7 @@ async fn the_page_works_without_javascript(#[case] device: Device) -> Result<()>
     let session = Session::start_with(device, settings).await?;
     let page = session.page();
     page.goto("/pt", None).await?;
-    expect_headline(page, "Acelero").await?;
+    expect_headline(page, "Escalo sistemas").await?;
     // No block waits for a script to show it.
     expect(page.locator("[data-reveal]"))
         .to_have_count(0)
@@ -1093,6 +1138,6 @@ async fn the_page_works_without_javascript(#[case] device: Device) -> Result<()>
         .click(None)
         .await?;
     expect_page(page).to_have_url_regex("/en$").await?;
-    expect_headline(page, "I make slow").await?;
+    expect_headline(page, "I scale systems").await?;
     session.close().await
 }

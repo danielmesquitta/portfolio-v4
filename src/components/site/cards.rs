@@ -60,8 +60,7 @@ pub(crate) struct WorkText {
     /// The company name.
     pub(crate) title: Signal<String>,
     pub(crate) summary: Signal<String>,
-    /// `None` hides the row. Sword Health has no confirmed problem statement yet.
-    pub(crate) problem: Option<Signal<String>>,
+    pub(crate) problem: Signal<String>,
     pub(crate) approach: Signal<String>,
     pub(crate) outcome: Signal<String>,
     pub(crate) image_alt: Signal<String>,
@@ -104,9 +103,6 @@ pub(crate) fn WorkCard(
     // The last card is never covered, so it never shrinks.
     let deck_class = if index + 1 < count { "deck-card" } else { "" };
     let tags = Signal::derive(move || stack.iter().map(ToString::to_string).collect());
-    let problem = text.problem.map(|problem| {
-        view! { <Fact term=move || t!(i18n, work.problem) text=problem /> }
-    });
 
     // The single grid row is exactly the card height, so the image cannot
     // stretch the row past the card's bottom edge.
@@ -121,7 +117,7 @@ pub(crate) fn WorkCard(
             <Card class="gap-0 overflow-hidden rounded-xl py-0 shadow-none lg:grid lg:h-[640px] lg:grid-cols-[minmax(0,13fr)_minmax(0,19fr)] lg:grid-rows-[minmax(0,1fr)]">
                 // `--i` on the `<li>` is the place in the deck. The children
                 // set their own, which is the order of their entrance.
-                <article class="rise order-2 flex flex-col gap-6 p-5 [--i:1] lg:order-1 lg:justify-between lg:gap-8 lg:p-10">
+                <article class="rise order-2 flex flex-col gap-6 p-5 [--i:1] lg:order-1 lg:justify-between lg:gap-5 lg:p-7 xl:gap-8 xl:p-10">
                     <header class="flex flex-col gap-3 lg:gap-4">
                         <div class="flex flex-col gap-1 type-small">
                             <p class="text-primary">{text.meta}</p>
@@ -131,7 +127,7 @@ pub(crate) fn WorkCard(
                         <p class="type-body text-muted-foreground lg:type-lead">{text.summary}</p>
                     </header>
                     <dl class="flex flex-col gap-4 lg:gap-3">
-                        {problem}
+                        <Fact term=move || t!(i18n, work.problem) text=text.problem />
                         <Fact term=move || t!(i18n, work.approach) text=text.approach />
                         <Fact term=move || t!(i18n, work.outcome) text=text.outcome />
                     </dl>

@@ -39,12 +39,11 @@ pub(crate) const STACK: &[&str] = &[
     "Grafana",
 ];
 
-/// The badges of each work card. Flow Lab has none yet: the design has no
-/// confirmed list, so the card shows no badges until one is added here.
+/// The badges of each work card.
 pub(crate) const REDDIT_STACK: &[&str] = &["Go", "Python", "Grafana", "Feature flags"];
 pub(crate) const SWORD_STACK: &[&str] = &["Cloud Functions", "Pub/Sub", "gRPC", "REST"];
 pub(crate) const MOSS_STACK: &[&str] = &["Postgres", "New Relic", "Sentry", "OpenTelemetry"];
-pub(crate) const FLOWLAB_STACK: &[&str] = &[];
+pub(crate) const FLOWLAB_STACK: &[&str] = &["AWS", "Docker", "GitHub Actions", "REST"];
 
 /// A company in the Work section: its name and the page its card opens.
 #[derive(Clone, Copy, Debug)]

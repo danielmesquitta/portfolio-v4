@@ -683,7 +683,7 @@ mod tests {
     fn commands_ignore_case_and_spaces() {
         assert_eq!(
             lines(run("  WhoAmI ", Locale::en)),
-            ["Daniel Mesquita. Backend engineer at Reddit."]
+            ["Daniel Mesquita. Software Engineer at Reddit."]
         );
     }
 
@@ -691,7 +691,7 @@ mod tests {
     fn output_follows_the_language() {
         assert_eq!(
             lines(run("whoami", Locale::pt)),
-            ["Daniel Mesquita. Engenheiro backend no Reddit."]
+            ["Daniel Mesquita. Engenheiro de Software no Reddit."]
         );
     }
 
@@ -699,7 +699,7 @@ mod tests {
     fn work_prints_one_line_per_job() {
         let work = lines(run("work", Locale::en));
         assert_eq!(work.len(), 4);
-        assert_eq!(work[0], "Reddit · Backend engineer · 2025–present");
+        assert_eq!(work[0], "Reddit · Software engineer · 2025–present");
     }
 
     #[test]

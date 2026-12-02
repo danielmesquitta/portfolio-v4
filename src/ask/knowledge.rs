@@ -18,8 +18,8 @@ use leptos::logging::{log, warn};
 use serde_json::{Map, Value};
 
 use crate::data::{
-    COURSES, Course, EMAIL, GITHUB_URL, LINKEDIN_POSTS_URL, LINKEDIN_URL, MOSS_STACK, POSTS, Post,
-    REDDIT_STACK, RESUME_URL, SITE_URL, STACK, SWORD_STACK, Tag,
+    COURSES, Course, EMAIL, FLOWLAB_STACK, GITHUB_URL, LINKEDIN_POSTS_URL, LINKEDIN_URL,
+    MOSS_STACK, POSTS, Post, REDDIT_STACK, RESUME_URL, SITE_URL, STACK, SWORD_STACK, Tag,
 };
 use crate::i18n::{Locale, td_string};
 use crate::today::Today;
@@ -61,7 +61,7 @@ const RETRY_AFTER: Duration = Duration::from_mins(5);
 const NOT_AVAILABLE: &str = "(not available)";
 
 /// The rules for the model. `{email}` and `{marker}` are filled in by [`rules`].
-const RULES: &str = r#"You are the assistant on the portfolio website of Daniel Mesquita, a backend engineer. Visitors ask you about Daniel. Many of them are recruiters or engineers.
+const RULES: &str = r#"You are the assistant on the portfolio website of Daniel Mesquita, a software engineer. Visitors ask you about Daniel. Many of them are recruiters or engineers.
 
 # Rules
 
@@ -339,6 +339,7 @@ fn site_facts() -> String {
         format!("Stack at Reddit: {}", REDDIT_STACK.join(", ")),
         format!("Stack at Sword Health: {}", SWORD_STACK.join(", ")),
         format!("Stack at Moss Earth: {}", MOSS_STACK.join(", ")),
+        format!("Stack at Flow Lab: {}", FLOWLAB_STACK.join(", ")),
         String::new(),
         "Courses, newest first:".to_owned(),
     ];
@@ -428,7 +429,7 @@ mod tests {
     #[test]
     fn the_site_copy_keeps_content_and_drops_the_interface() {
         let copy = site_copy();
-        assert!(copy.contains("Backend engineer at Reddit"));
+        assert!(copy.contains("Software Engineer at Reddit"));
         assert!(copy.contains("Release in small steps."));
         for label in ["Quick menu", "Command not found", "Skip to the content"] {
             assert!(
@@ -470,7 +471,7 @@ mod tests {
         assert!(position("# Rules") < position("# Source 1: LinkedIn profile"));
         assert!(position("LINKEDIN TEXT") < position("# Source 2: Resume"));
         assert!(position("RESUME TEXT") < position("# Source 3: Website"));
-        assert!(position("# Source 3: Website") < position("Backend engineer at Reddit"));
+        assert!(position("# Source 3: Website") < position("Software Engineer at Reddit"));
     }
 
     #[test]

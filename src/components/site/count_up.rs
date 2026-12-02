@@ -129,24 +129,25 @@ mod tests {
 
     #[test]
     fn parses_prefix_number_and_suffix() {
-        let number = NumberText::parse("$4.5M").expect("has a number");
-        assert_eq!(number.at(1.0), "$4.5M");
-        assert_eq!(number.at(0.0), "$0.0M");
+        let number = NumberText::parse("$4.97M").expect("has a number");
+        assert_eq!(number.at(1.0), "$4.97M");
+        assert_eq!(number.at(0.0), "$0.00M");
     }
 
     #[test]
     fn keeps_a_decimal_comma() {
-        let number = NumberText::parse("US$ 4,5 mi").expect("has a number");
-        assert_eq!(number.at(1.0), "US$ 4,5 mi");
-        assert_eq!(number.at(0.4), "US$ 1,8 mi");
+        let number = NumberText::parse("US$ 4,97 mi").expect("has a number");
+        assert_eq!(number.at(1.0), "US$ 4,97 mi");
+        assert_eq!(number.at(0.4), "US$ 1,99 mi");
     }
 
     #[test]
     fn counts_whole_numbers() {
         let number = NumberText::parse("20%").expect("has a number");
         assert_eq!(number.at(0.5), "10%");
-        let number = NumberText::parse("1M+").expect("has a number");
-        assert_eq!(number.at(1.0), "1M+");
+        let number = NumberText::parse("130M+").expect("has a number");
+        assert_eq!(number.at(1.0), "130M+");
+        assert_eq!(number.at(0.5), "65M+");
     }
 
     #[test]

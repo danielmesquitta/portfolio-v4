@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Daniel Mesquita · Ingeniero backend",
-    "description": "Ingeniero backend en Reddit. Desde hace más de {{ years }} años construyo APIs y microservicios en Go, Python y TypeScript.",
+    "title": "Daniel Mesquita · Ingeniero de Software",
+    "description": "Ingeniero de Software en Reddit. Desde hace más de {{ years }} años construyo APIs de alta escala, microservicios y sistemas en la nube con Go, Python y TypeScript.",
     "not_found_title": "Página no encontrada · Daniel Mesquita"
   },
   "nav": {
@@ -55,31 +55,31 @@
     "m12": "dic"
   },
   "hero": {
-    "headline": "Acelero\nservicios lentos.",
-    "tagline": "Ingeniero backend en Reddit. Desde hace más de {{ years }} años construyo APIs y microservicios en Go, Python y TypeScript.",
+    "headline": "Escalo sistemas\ny bajo costos.",
+    "tagline": "Ingeniero de Software en Reddit. Desde hace más de {{ years }} años construyo APIs de alta escala, microservicios y sistemas en la nube con Go, Python y TypeScript.",
     "see_work": "Ver mi trabajo",
     "resume": "Currículum",
     "chart_title": "Solicitudes por segundo por núcleo",
     "rps": "solicitudes por segundo por núcleo",
-    "caption": "El mismo código de Reddit, antes y después de migrarlo de Python a Go."
+    "caption": "El mismo código de Reddit, antes y después de reescribirlo de Python a Go. 15× más capacidad por núcleo."
   },
   "belief": {
     "label": "En qué creo",
     "statement": "Un servicio rápido\nes un servicio barato.",
     "method": "Por eso primero mido, cambio una cosa y vuelvo a medir.",
     "latency_value": "½",
-    "latency_label": "de la latencia del mismo código de Reddit después de la reescritura",
-    "savings_value": "US$ 4,5 M",
-    "savings_label": "ahorrados por año en infraestructura en Reddit",
+    "latency_label": "de la latencia en rutas críticas de Reddit tras migrar de Python a Go",
+    "savings_value": "US$ 4,97 M",
+    "savings_label": "ahorrados por año en costos de infraestructura en Reddit",
     "cost_value": "20%",
-    "cost_label": "menos de costo en la API de Moss Earth después de los ajustes",
-    "requests_value": "1 M+",
-    "requests_label": "de solicitudes por día en la API de Moss Earth"
+    "cost_label": "menos costo de infraestructura en la API de Moss Earth tras ajustar SQL y caché",
+    "users_value": "130 M+",
+    "users_label": "usuarios activos al día en Reddit, donde mis servicios en Go manejan tráfico en producción"
   },
   "about": {
     "heading": "Quién soy",
     "photo_alt": "Daniel sentado en una roca junto a un lago verde, con montañas nevadas detrás.",
-    "bio": "Soy ingeniero backend, de Brasil. Empecé en 2020 en Flow Lab, una agencia de software, donde creé productos para hospitales, granjas y constructoras. Desde 2023 trabajo en sistemas backend: créditos de carbono en Moss Earth, salud digital en Sword Health y ahora Reddit.",
+    "bio": "Soy ingeniero de software de Brasil. Empecé en 2020 en Flow Lab, creando software a medida para clientes de salud, agricultura y construcción. Desde 2023 trabajo en remoto en sistemas escalables en la nube: tecnología climática en Moss Earth, salud con IA en Sword Health y ahora servicios de alto tráfico en Reddit.",
     "languages": "Idiomas",
     "portuguese": "Portugués",
     "native": "Nativo",
@@ -91,71 +91,72 @@
     "country": "Brasil",
     "remote_since": "En remoto desde 2023",
     "now": "Ahora",
-    "now_role": "Ingeniero backend en Reddit",
+    "now_role": "Ingeniero de Software en Reddit",
     "now_study": "MBA en Ingeniería de Software en la USP, 2026–2027",
     "stack": "Stack",
     "teaching": "Enseñanza",
     "at_reddit": "En Reddit",
-    "at_reddit_text": "Codirigí un programa que enseñó a los desarrolladores a usar IA en la reescritura de Python a Go. Algunos plazos se redujeron a la mitad.",
+    "at_reddit_text": "Codirigí una iniciativa que enseñó a ingenieros a usar IA en la reescritura de Python a Go en Reddit, reduciendo algunos plazos a la mitad.",
     "on_linkedin": "En LinkedIn",
-    "on_linkedin_text": "Cada semana publico un post que explica un tema de backend a desarrolladores de Go. 21 mil personas los siguen."
+    "on_linkedin_text": "Cada semana comparto guías prácticas sobre Go, microservicios y arquitectura backend con más de 21 mil seguidores."
   },
   "work": {
     "heading": "Trabajo",
-    "intro": "Cuatro empleos, con un proyecto de cada uno. El más reciente va primero.",
+    "intro": "Cuatro roles en redes sociales, salud digital, tecnología climática y consultoría de software. El más reciente primero.",
     "problem": "Problema",
     "approach": "Enfoque",
     "outcome": "Resultado",
     "stack": "Stack",
     "open_company": "Abrir {{ company }} en una pestaña nueva",
     "reddit": {
-      "meta": "Ingeniero backend · 2025–actual",
+      "meta": "Ingeniero de software · 2025–actual",
       "location": "En remoto, San Francisco, EE. UU.",
       "title": "Reddit",
-      "summary": "Rutas críticas migradas de Python a Go, con la mitad de la latencia.",
-      "problem": "El código en Python atendía 11 solicitudes por segundo por núcleo.",
-      "approach": "Una reescritura en Go, lanzada por etapas: tap compare, shadow traffic y luego feature flags. También enseñé al equipo a usar IA en la reescritura.",
-      "outcome": "La mitad de la latencia, 15× más solicitudes por núcleo y cerca de US$ 4,5 M ahorrados por año.",
+      "summary": "Servicios críticos migrados de Python a Go para 130 M+ usuarios diarios.",
+      "problem": "El código en Python llegaba a 11 RPS por núcleo, elevando latencia y costos.",
+      "approach": "Reescritura en Go con tap compare, shadow traffic, feature flags y Grafana. Codirigí formación en IA.",
+      "outcome": "Mitad de latencia, 15× eficiencia (160 RPS/núcleo) y US$ 4,97 M ahorrados al año.",
       "image_alt": "Dos pantallas de la app de Reddit y Snoo, la mascota de Reddit."
     },
     "sword": {
-      "meta": "Ingeniero backend · 2024–2025",
+      "meta": "Ingeniero de software · 2024–2025",
       "location": "En remoto, Oporto, Portugal",
       "title": "Sword Health",
-      "summary": "Microservicios detrás de una plataforma web para clínicos y de una app para pacientes con más de 100 mil descargas.",
-      "approach": "APIs REST y gRPC en Google Cloud Functions y Pub/Sub, con las pruebas escritas primero.",
-      "outcome": "Alta cobertura de pruebas y menos errores repetidos.",
+      "summary": "Microservicios para plataforma clínica con IA y app con 100 mil+ descargas.",
+      "problem": "La atención guiada por clínicos e IA requería APIs tolerantes a fallos.",
+      "approach": "APIs REST y gRPC en Cloud Functions y Pub/Sub, con TDD, revisiones de código y linting en CI/CD.",
+      "outcome": "Alta cobertura de pruebas, backend más confiable y errores recurrentes eliminados.",
       "image_alt": "Productos de Sword Health: una tableta que sigue un ejercicio y un reloj."
     },
     "moss": {
-      "meta": "Ingeniero backend · 2023–2024",
+      "meta": "Ingeniero de software · 2023–2024",
       "location": "En remoto, Montevideo, Uruguay",
       "title": "Moss Earth",
-      "summary": "Una API con más de 1 millón de solicitudes por día, más rápida y cerca de un 20% más barata.",
-      "problem": "Socios como iFood y Gol enviaban más de 1 millón de solicitudes por día.",
-      "approach": "Caché, índices en la base de datos, vistas materializadas y ajustes de SQL, guiados por el monitoreo.",
-      "outcome": "Cerca de un 20% menos de costo, respuestas más rápidas y trabajo automatizado para otros equipos.",
+      "summary": "APIs de créditos de carbono y automatización para pionera climática amazónica.",
+      "problem": "Socios como iFood y Gol enviaban 1 M+ solicitudes/día mientras equipos hacían tareas manuales.",
+      "approach": "Ajusté SQL con caché, índices y vistas materializadas con monitoreo y creé automatizaciones vía API.",
+      "outcome": "20% menos costos en la API, respuestas más rápidas y horas ahorradas cada semana.",
       "image_alt": "Dos mapas satelitales de zonas de bosque y la calculadora de carbono de Moss Earth."
     },
     "flowlab": {
       "meta": "Desarrollador full-stack · 2020–2023",
       "location": "Híbrido, Uberlândia, Brasil",
       "title": "Flow Lab",
-      "summary": "Software hecho a pedido para clientes de salud, agricultura y construcción.",
-      "problem": "Un hospital, una empresa agrícola y varias constructoras necesitaban software hecho para su forma de trabajar.",
-      "approach": "Me reuní con médicos, gerentes, ingenieros y agrónomos para entender sus problemas. Luego construí y mantuve sus sistemas como desarrollador full-stack.",
-      "outcome": "Productos como BomDia, MEDFY y Everest, entregados a tiempo y dentro del presupuesto.",
+      "summary": "Software a medida y migraciones a AWS en salud, agricultura y construcción.",
+      "problem": "Los clientes necesitaban apps a medida, servidores más baratos y despliegues más rápidos.",
+      "approach": "Trabajé con médicos, ingenieros y agrónomos en BomDia, MEDFY y Everest, y migré el hospital UMC a AWS.",
+      "outcome": "25% menos costo de servidor en UMC, despliegues 80%+ más rápidos y entregas a tiempo.",
       "image_alt": "Tres productos de Flow Lab: el buscador de médicos de MEDFY, el panel de Everest y la app BomDia en el móvil."
     }
   },
   "principles": {
     "label": "Cómo pienso",
     "measure_title": "Medir primero.",
-    "measure_text": "No adivino dónde un sistema es lento. Agrego tracing y dashboards, los leo y recién entonces cambio el código.",
+    "measure_text": "No adivino dónde un sistema es lento. Agrego tracing, métricas y dashboards, leo los datos y recién entonces cambio el código.",
     "release_title": "Lanzar en pasos pequeños.",
-    "release_text": "El código nuevo corre junto al viejo antes de que algún usuario dependa de él. Si las respuestas difieren, lo descubro primero.",
+    "release_text": "El código nuevo corre junto al viejo con shadow traffic y feature flags antes de que los usuarios dependan de él. Si las respuestas difieren, lo detecto primero.",
     "write_title": "Dejarlo por escrito.",
-    "write_text": "Una guía dura más que una reunión. Escribo para que la próxima persona no tenga que preguntar."
+    "write_text": "Una guía clara evita silos de conocimiento y dura más que cualquier reunión. Documento sistemas para que el siguiente ingeniero no tenga que adivinar."
   },
   "education": {
     "heading": "Formación",
@@ -173,7 +174,7 @@
   },
   "writing": {
     "heading": "Escritura",
-    "intro": "Cada semana explico un tema de backend en LinkedIn. Estas son las publicaciones que más gustaron.",
+    "intro": "Cada semana explico Go, microservicios y arquitectura backend en LinkedIn. Estas son las publicaciones que más gustaron.",
     "see_all": "Ver todas las publicaciones en LinkedIn",
     "search_placeholder": "Buscar por palabra clave",
     "search_label": "Buscar en mis publicaciones de LinkedIn por palabra clave",
@@ -189,7 +190,7 @@
   },
   "contact": {
     "heading": "Escríbeme.",
-    "text": "Mi bandeja de entrada siempre está abierta. Si tienes una pregunta, o solo quieres saludar, haré lo posible por responder.",
+    "text": "Mi bandeja de entrada está abierta. Escríbeme sobre ingeniería de software, Go, sistemas escalables o solo para saludar.",
     "email": "Enviar un correo"
   },
   "footer": {
@@ -224,7 +225,7 @@
     "close": "Cerrar la terminal",
     "input_label": "Comando",
     "intro": "Escribe \"help\" para ver los comandos.",
-    "whoami": "Daniel Mesquita. Ingeniero backend en Reddit.",
+    "whoami": "Daniel Mesquita. Ingeniero de Software en Reddit.",
     "contact": "Correo: {{ email }}",
     "resume": "Abriendo el currículum en una pestaña nueva.",
     "unknown": "Comando no encontrado: {{ command }}. Escribe \"help\" para ver los comandos."

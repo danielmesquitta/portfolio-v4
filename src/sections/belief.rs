@@ -77,8 +77,8 @@ pub(crate) fn Belief() -> impl IntoView {
                     class="lg:[--i:2]"
                 />
                 <StatNumber
-                    value=move || t_string!(i18n, belief.requests_value)
-                    label=move || t_string!(i18n, belief.requests_label)
+                    value=move || t_string!(i18n, belief.users_value)
+                    label=move || t_string!(i18n, belief.users_label)
                     class="lg:[--i:3]"
                 />
             </ul>

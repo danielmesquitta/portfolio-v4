@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Daniel Mesquita · Backend engineer",
-    "description": "Backend engineer at Reddit. For {{ years }}+ years I have built APIs and microservices in Go, Python, and TypeScript.",
+    "title": "Daniel Mesquita · Software Engineer",
+    "description": "Software Engineer at Reddit. For {{ years }}+ years I have built high-scale APIs, microservices, and cloud systems in Go, Python, and TypeScript.",
     "not_found_title": "Page not found · Daniel Mesquita"
   },
   "nav": {
@@ -55,31 +55,31 @@
     "m12": "Dec"
   },
   "hero": {
-    "headline": "I make slow\nservices fast.",
-    "tagline": "Backend engineer at Reddit. For {{ years }}+ years I have built APIs and microservices in Go, Python, and TypeScript.",
+    "headline": "I scale systems\nand cut costs.",
+    "tagline": "Software Engineer at Reddit. For {{ years }}+ years I have built high-scale APIs, microservices, and cloud systems in Go, Python, and TypeScript.",
     "see_work": "See my work",
     "resume": "Resume",
     "chart_title": "Requests per second per core",
     "rps": "requests per second per core",
-    "caption": "The same Reddit code, before and after I moved it from Python to Go."
+    "caption": "The same Reddit code, before and after I rewrote it from Python to Go. 15× more throughput per core."
   },
   "belief": {
     "label": "What I believe",
     "statement": "A fast service\nis a cheap service.",
     "method": "So I measure first, change one thing, and measure again.",
     "latency_value": "½",
-    "latency_label": "the latency of the same Reddit code after the rewrite",
-    "savings_value": "$4.5M",
-    "savings_label": "saved per year in infrastructure cost at Reddit",
+    "latency_label": "the latency on critical Reddit paths after moving from Python to Go",
+    "savings_value": "$4.97M",
+    "savings_label": "saved per year in infrastructure costs at Reddit",
     "cost_value": "20%",
-    "cost_label": "lower cost on the Moss Earth API after tuning",
-    "requests_value": "1M+",
-    "requests_label": "requests per day on the Moss Earth API"
+    "cost_label": "lower infrastructure cost on Moss Earth's API after SQL and cache tuning",
+    "users_value": "130M+",
+    "users_label": "daily active users on Reddit, where my Go services handle production traffic"
   },
   "about": {
     "heading": "Who I am",
     "photo_alt": "Daniel sits on a rock by a green mountain lake, with snowy mountains behind him.",
-    "bio": "I am a backend engineer from Brazil. I started in 2020 at Flow Lab, a software agency, where I built products for hospitals, farms, and construction companies. Since 2023 I have worked on backend systems: carbon credits at Moss Earth, digital health at Sword Health, and now Reddit.",
+    "bio": "I'm a software engineer from Brazil. I started in 2020 at Flow Lab, building custom software for health, agriculture, and construction clients. Since 2023 I have worked remotely on scalable cloud systems: climate tech at Moss Earth, AI-powered healthcare at Sword Health, and now high-traffic services at Reddit.",
     "languages": "Languages",
     "portuguese": "Portuguese",
     "native": "Native",
@@ -91,71 +91,72 @@
     "country": "Brazil",
     "remote_since": "Remote since 2023",
     "now": "Now",
-    "now_role": "Backend engineer at Reddit",
+    "now_role": "Software Engineer at Reddit",
     "now_study": "MBA in Software Engineering at USP, 2026–2027",
     "stack": "Stack",
     "teaching": "Teaching",
     "at_reddit": "At Reddit",
-    "at_reddit_text": "I co-led a program that taught developers to use AI for the Python to Go rewrite. It cut some timelines by half.",
+    "at_reddit_text": "I co-led an initiative that taught engineers to use AI for Reddit's Python-to-Go rewrite, cutting some delivery timelines in half.",
     "on_linkedin": "On LinkedIn",
-    "on_linkedin_text": "Every week I publish a post that explains one backend topic to Go developers. 21K people follow them."
+    "on_linkedin_text": "Every week I share practical guides on Go, microservices, and backend architecture with 21K+ followers."
   },
   "work": {
     "heading": "Work",
-    "intro": "Four jobs, with one project from each. The newest is first.",
+    "intro": "Four roles across social media, digital health, climate tech, and software consulting. Newest first.",
     "problem": "Problem",
     "approach": "Approach",
     "outcome": "Outcome",
     "stack": "Stack",
     "open_company": "Open {{ company }} in a new tab",
     "reddit": {
-      "meta": "Backend engineer · 2025–present",
+      "meta": "Software engineer · 2025–present",
       "location": "Remote, San Francisco, US",
       "title": "Reddit",
-      "summary": "Hot paths moved from Python to Go, at half the latency.",
-      "problem": "The Python code served 11 requests per second per core.",
-      "approach": "A rewrite in Go, released in steps: tap compare, shadow traffic, then feature flags. I also taught the team to use AI for the rewrite.",
-      "outcome": "Half the latency, 15× more requests per core, and about $4.5M saved per year.",
+      "summary": "Critical Python services moved to Go for a platform of 130M+ daily users.",
+      "problem": "Python code topped out at 11 RPS per core, raising latency and cloud costs.",
+      "approach": "Rewrote services in Go using tap compare, shadow traffic, feature flags, and Grafana. Co-led AI rewrite training.",
+      "outcome": "Half the latency, 15× efficiency (160 RPS/core), and $4.97M saved per year.",
       "image_alt": "Two Reddit app screens and Snoo, the Reddit mascot."
     },
     "sword": {
-      "meta": "Backend engineer · 2024–2025",
+      "meta": "Software engineer · 2024–2025",
       "location": "Remote, Porto, Portugal",
       "title": "Sword Health",
-      "summary": "Microservices behind a clinician web platform and a patient app with 100K+ downloads.",
-      "approach": "REST and gRPC APIs on Google Cloud Functions and Pub/Sub, with tests written first.",
-      "outcome": "High test coverage and fewer repeated bugs.",
+      "summary": "Microservices for an AI Care clinical platform and a 100K+ download app.",
+      "problem": "Clinician and AI-guided care for pain and chronic conditions needed fault-tolerant APIs.",
+      "approach": "Built REST and gRPC APIs on Cloud Functions and Pub/Sub, with TDD, code reviews, and CI/CD linting.",
+      "outcome": "High test coverage, stronger backend reliability, and recurring bugs eliminated.",
       "image_alt": "Sword Health products: a tablet that tracks an exercise, and a watch."
     },
     "moss": {
-      "meta": "Backend engineer · 2023–2024",
+      "meta": "Software engineer · 2023–2024",
       "location": "Remote, Montevideo, Uruguay",
       "title": "Moss Earth",
-      "summary": "An API for 1M+ requests per day, made faster and about 20% cheaper.",
-      "problem": "Partners such as iFood and Gol sent 1M+ requests per day.",
-      "approach": "Caching, database indexes, materialized views, and SQL tuning, guided by monitoring.",
-      "outcome": "About 20% lower cost, faster responses, and automated work for other teams.",
+      "summary": "Carbon-credit APIs and workflow automation for an Amazon climate-tech pioneer.",
+      "problem": "Partners like iFood and Gol sent 1M+ daily requests while teams ran manual workflows.",
+      "approach": "Tuned SQL with caching, indexes, and materialized views, guided by monitoring, and built API automations.",
+      "outcome": "20% lower API costs, faster responses, and hours saved weekly across teams.",
       "image_alt": "Two satellite maps of forest land and the Moss Earth carbon calculator."
     },
     "flowlab": {
       "meta": "Full-stack developer · 2020–2023",
       "location": "Hybrid, Uberlândia, Brazil",
       "title": "Flow Lab",
-      "summary": "Software built to order for clients in health, agriculture, and construction.",
-      "problem": "A hospital, an agriculture company, and construction firms each needed software made for their own way of working.",
-      "approach": "I met doctors, managers, engineers, and agronomists to learn their problems. Then I built and maintained their systems as a full-stack developer.",
-      "outcome": "Products such as BomDia, MEDFY, and Everest, delivered on time and within budget.",
+      "summary": "Custom software and AWS migrations for health, agriculture, and construction.",
+      "problem": "Clients needed tailored apps, lower hosting bills, and faster release cycles.",
+      "approach": "Worked with doctors, engineers, and agronomists on BomDia, MEDFY, and Everest, and moved UMC hospital to AWS.",
+      "outcome": "25% lower UMC server costs, 80%+ faster CI/CD deploys, and on-time delivery.",
       "image_alt": "Three Flow Lab products: the MEDFY doctor search, the Everest dashboard, and the BomDia phone app."
     }
   },
   "principles": {
     "label": "How I think",
     "measure_title": "Measure first.",
-    "measure_text": "I do not guess where a system is slow. I add tracing and dashboards, read them, and then change the code.",
+    "measure_text": "I do not guess where a system is slow. I add tracing, metrics, and dashboards, read the data, and then change the code.",
     "release_title": "Release in small steps.",
-    "release_text": "New code runs next to the old code before any user depends on it. If the answers differ, I find out first.",
+    "release_text": "New code runs next to the old code with shadow traffic and feature flags before users depend on it. If answers differ, I catch it first.",
     "write_title": "Write it down.",
-    "write_text": "A guide lasts longer than a meeting. I write so the next person does not need to ask."
+    "write_text": "A clear guide prevents knowledge silos and outlasts any meeting. I document systems so the next engineer does not have to guess."
   },
   "education": {
     "heading": "Education",
@@ -173,7 +174,7 @@
   },
   "writing": {
     "heading": "Writing",
-    "intro": "Every week I explain one backend topic on LinkedIn. These are the posts people liked most.",
+    "intro": "Every week I break down Go, microservices, and backend architecture on LinkedIn. Here are the posts readers liked most.",
     "see_all": "See all posts on LinkedIn",
     "search_placeholder": "Search my posts by keyword",
     "search_label": "Search my posts on LinkedIn by keyword",
@@ -189,7 +190,7 @@
   },
   "contact": {
     "heading": "Write\nto me.",
-    "text": "My inbox is always open. If you have a question, or only want to say hi, I will do my best to answer.",
+    "text": "My inbox is open. Reach out about software engineering, Go, scalable systems, or just to say hi.",
     "email": "Send an email"
   },
   "footer": {
@@ -224,7 +225,7 @@
     "close": "Close the terminal",
     "input_label": "Command",
     "intro": "Type \"help\" to list the commands.",
-    "whoami": "Daniel Mesquita. Backend engineer at Reddit.",
+    "whoami": "Daniel Mesquita. Software Engineer at Reddit.",
     "contact": "Email: {{ email }}",
     "resume": "Opening the resume in a new tab.",
     "unknown": "Command not found: {{ command }}. Type \"help\" to list the commands."

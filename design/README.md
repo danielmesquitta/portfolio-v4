@@ -165,11 +165,7 @@ not animate. Without JavaScript the attribute is never set, so nothing hides.
 
 ## Content gaps
 
-The design has three placeholders that no source could fill. The site leaves them out:
+One placeholder from the design remains open because no source provides a confirmed number:
 
-- **Sword Health, "Problem"**: no row. Add a `problem` key under `work.sword` in the three
-  files in `locales/`, then set `problem: Some(text!(i18n, work.sword.problem))` in
-  `src/sections/work.rs`.
-- **Sword Health, a number for the outcome**: the outcome line has no number. Edit
-  `work.sword.outcome` in `locales/`.
-- **Flow Lab, stack badges**: no badges. Add names to `FLOWLAB_STACK` in `src/data.rs`.
+- **Sword Health, a number for the outcome**: the outcome line has no metric. Edit
+  `work.sword.outcome` in `locales/` once one is confirmed.
