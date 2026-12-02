@@ -10,6 +10,13 @@ pub(crate) const GITHUB_URL: &str = "https://github.com/danielmesquitta";
 pub(crate) const LINKEDIN_URL: &str = "https://www.linkedin.com/in/danielmesquitta/";
 pub(crate) const LINKEDIN_POSTS_URL: &str =
     "https://www.linkedin.com/in/danielmesquitta/recent-activity/all/";
+/// LinkedIn's search for posts. The Writing section adds the words to look
+/// for and [`LINKEDIN_MEMBER_ID`].
+pub(crate) const LINKEDIN_SEARCH_URL: &str = "https://www.linkedin.com/search/results/content/";
+/// LinkedIn's own id for Daniel's profile. The post search sends it so the
+/// results hold only his posts. LinkedIn shows it in the address of a search
+/// with the "From member" filter set.
+pub(crate) const LINKEDIN_MEMBER_ID: &str = "ACoAAC8LPFIBVgunf77t7edV6htZvpGL11bjvE8";
 pub(crate) const RESUME_URL: &str = "https://raw.githubusercontent.com/danielmesquitta/danielmesquitta/main/docs/Daniel%20Mesquita%20-%20Resume.pdf";
 
 /// The image that link previews show.
@@ -235,6 +242,7 @@ mod tests {
             GITHUB_URL,
             LINKEDIN_URL,
             LINKEDIN_POSTS_URL,
+            LINKEDIN_SEARCH_URL,
             RESUME_URL,
         ];
         links.extend([REDDIT, SWORD, MOSS, FLOWLAB].map(|c| c.url));

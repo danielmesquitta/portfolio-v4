@@ -330,7 +330,9 @@ async fn enter_in_the_quick_menu_goes_to_a_section(#[case] device: Device) -> Re
     let session = Session::start(device).await?;
     let page = session.page();
     session.open("/").await?;
-    page.get_by_role(AriaRole::Button, Some(named("Search")))
+    // The button in the navigation. Writing has a "Search on LinkedIn" button too.
+    page.locator("header")
+        .get_by_role(AriaRole::Button, Some(named("Search")))
         .click(None)
         .await?;
     let keyboard = page.keyboard();
@@ -618,6 +620,9 @@ async fn ask_ai_streams_answers_remembers_the_conversation_and_blocks_other_topi
     expect(panel.clone()).to_be_visible().await?;
     let log = panel.get_by_role(AriaRole::Log, None);
     let input = panel.get_by_role(AriaRole::Textbox, Some(named("Ask a question")));
+    let send = panel.get_by_role(AriaRole::Button, Some(named("Send")));
+    // Nothing to send yet.
+    expect(send.clone()).to_be_disabled().await?;
 
     // A suggested question: the answer is the pieces of the stream, joined.
     panel
@@ -633,7 +638,10 @@ async fn ask_ai_streams_answers_remembers_the_conversation_and_blocks_other_topi
 
     // A follow-up: the panel sends the first question and its answer too.
     input.fill("And before that?", None).await?;
+    expect(send.clone()).to_be_enabled().await?;
     input.press("Enter", None).await?;
+    // The panel empties the field, so the button is off again.
+    expect(send).to_be_disabled().await?;
     expect(log.clone())
         .to_contain_text(&openai::answer_for(3))
         .await?;
@@ -767,6 +775,61 @@ async fn the_carousel_moves_one_card_at_a_time(#[case] device: Device) -> Result
     expect(writing.get_by_text(next, false))
         .to_be_visible()
         .await?;
+    session.close().await
+}
+
+/// The search bar under the cards opens LinkedIn's search, with a filter that
+/// keeps only Daniel's posts.
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn the_post_search_opens_linkedin_in_a_new_tab(#[case] device: Device) -> Result<()> {
+    const SEARCH: &str = "https://www.linkedin.com/search/results/content/";
+    let session = Session::start(device).await?;
+    let page = session.page();
+    session.open("/").await?;
+    let search = page.locator("#writing").get_by_role(AriaRole::Search, None);
+    let field = search.get_by_role(
+        AriaRole::Textbox,
+        Some(named("Search my posts on LinkedIn")),
+    );
+    let button = search.get_by_role(AriaRole::Button, Some(named("Search on LinkedIn")));
+    // Nothing to search for yet.
+    expect(button.clone()).to_be_disabled().await?;
+    // The line under the bar says how to search.
+    expect(page.locator("#writing").get_by_text("Use a keyword", false))
+        .to_be_visible()
+        .await?;
+    // Without JavaScript, the form itself goes to LinkedIn.
+    expect(search.clone())
+        .to_have_attribute("action", SEARCH)
+        .await?;
+    expect(search).to_have_attribute("target", "_blank").await?;
+
+    // Record what the page opens, so the test loads nothing from LinkedIn.
+    // The script returns a value because the crate cannot read `undefined`.
+    let _: bool = page
+        .evaluate(
+            "() => {
+                window.opened = [];
+                window.open = (...args) => { window.opened.push(args); return null; };
+                return true;
+            }",
+            None::<&()>,
+        )
+        .await?;
+    field.fill("rate limiting", None).await?;
+    expect(button.clone()).to_be_enabled().await?;
+    button.click(None).await?;
+    field.press("Enter", None).await?;
+    let opened: Vec<Vec<String>> = page.evaluate("() => window.opened", None::<&()>).await?;
+    let address = format!(
+        "{SEARCH}?keywords=rate%20limiting&origin=FACETED_SEARCH\
+         &fromMember=%5B%22ACoAAC8LPFIBVgunf77t7edV6htZvpGL11bjvE8%22%5D"
+    );
+    let call = [address.as_str(), "_blank", "noopener,noreferrer"];
+    assert_eq!(opened, [call, call], "the button and the Enter key");
     session.close().await
 }
 
@@ -1003,6 +1066,14 @@ async fn the_page_works_without_javascript(#[case] device: Device) -> Result<()>
     expect(page.locator(PRINCIPLE).first().locator("h3"))
         .to_have_css("opacity", "1")
         .await?;
+    // No script can enable the search button later, so the server sends it
+    // enabled. The empty field still blocks the search (`required`).
+    expect(
+        page.locator("#writing")
+            .get_by_role(AriaRole::Button, Some(named("Buscar no LinkedIn"))),
+    )
+    .to_be_enabled()
+    .await?;
     // The language switch is a plain link.
     page.locator("footer")
         .get_by_role(AriaRole::Link, Some(named("English")))

@@ -10,7 +10,7 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 
 use crate::ask::{MAX_ANSWER_CHARS, MAX_QUESTION_CHARS, MAX_TURNS, Role, Turn, ask};
-use crate::components::site::button::{ButtonSize, ButtonVariant, button_class};
+use crate::components::site::button::{ButtonSize, ButtonVariant, ROUND_SUBMIT, button_class};
 use crate::components::site::icon::{Icon, IconName};
 use crate::components::site::modal::{Modal, Overlay, use_overlay};
 use crate::components::ui::separator::Separator;
@@ -142,7 +142,8 @@ fn Conversation(
 }
 
 /// The question field and the Send button: a round button with a paper
-/// airplane, as tall as the field. Its label is for screen readers.
+/// airplane, as tall as the field. Its label is for screen readers. The
+/// button is disabled while the field is empty.
 #[component]
 fn Composer(
     draft: RwSignal<String>,
@@ -172,8 +173,9 @@ fn Composer(
             <button
                 type="submit"
                 aria-label=move || t_string!(i18n, ask_ai.send)
-                disabled=move || pending.get()
-                class="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:bg-primary/90 active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50"
+                // Off with nothing to send, and while an answer is on its way.
+                disabled=move || pending.get() || draft.with(|text| text.trim().is_empty())
+                class=ROUND_SUBMIT
             >
                 // The airplane points up and right, so its weight sits off
                 // center. One pixel down and left puts it in the middle.
