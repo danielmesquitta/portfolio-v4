@@ -190,7 +190,7 @@ pub(crate) fn EducationRow(
     school: &'static str,
     logo: &'static str,
     #[prop(into)] title: Signal<String>,
-    /// A line under the title: the school's full name or its city.
+    /// A line under the title: the location of the degree.
     #[prop(optional, into)]
     subtitle: Option<Signal<String>>,
     #[prop(optional)] certificate: Option<&'static str>,

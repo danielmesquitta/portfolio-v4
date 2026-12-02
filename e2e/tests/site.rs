@@ -191,7 +191,7 @@ async fn the_numbers_count_up_to_their_final_value(#[case] device: Device) -> Re
     stats.scroll_into_view_if_needed().await?;
     expect(stats.clone())
         .with_timeout(Duration::from_secs(5))
-        .to_contain_text("$4.97M")
+        .to_contain_text("≈$5M")
         .await?;
     expect(stats.clone()).to_contain_text("20%").await?;
     expect(stats).to_contain_text("130M+").await?;

@@ -699,7 +699,7 @@ mod tests {
     fn work_prints_one_line_per_job() {
         let work = lines(run("work", Locale::en));
         assert_eq!(work.len(), 4);
-        assert_eq!(work[0], "Reddit · Software engineer · 2025–present");
+        assert_eq!(work[0], "Reddit · Backend software engineer · 2025–present");
     }
 
     #[test]

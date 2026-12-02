@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Daniel Mesquita · Software Engineer",
-    "description": "Software Engineer at Reddit. For {{ years }}+ years I have built high-scale APIs, microservices, and cloud systems in Go, Python, and TypeScript.",
+    "description": "Software Engineer at Reddit. For {{ years }}+ years I have built high-scale APIs, microservices, and cloud systems in Go, Rust, Python, and TypeScript.",
     "not_found_title": "Page not found · Daniel Mesquita"
   },
   "nav": {
@@ -56,7 +56,7 @@
   },
   "hero": {
     "headline": "I scale systems\nand cut costs.",
-    "tagline": "Software Engineer at Reddit. For {{ years }}+ years I have built high-scale APIs, microservices, and cloud systems in Go, Python, and TypeScript.",
+    "tagline": "Software Engineer at Reddit. For {{ years }}+ years I have built high-scale APIs, microservices, and cloud systems in Go, Rust, Python, and TypeScript.",
     "see_work": "See my work",
     "resume": "Resume",
     "chart_title": "Requests per second per core",
@@ -69,12 +69,12 @@
     "method": "So I measure first, change one thing, and measure again.",
     "latency_value": "½",
     "latency_label": "the latency on critical Reddit paths after moving from Python to Go",
-    "savings_value": "$4.97M",
+    "savings_value": "≈$5M",
     "savings_label": "saved per year in infrastructure costs at Reddit",
     "cost_value": "20%",
     "cost_label": "lower infrastructure cost on Moss Earth's API after SQL and cache tuning",
     "users_value": "130M+",
-    "users_label": "daily active users on Reddit, where my Go services handle production traffic"
+    "users_label": "daily active users on Reddit, where my backend services handle production traffic"
   },
   "about": {
     "heading": "Who I am",
@@ -98,7 +98,7 @@
     "at_reddit": "At Reddit",
     "at_reddit_text": "I co-led an initiative that taught engineers to use AI for Reddit's Python-to-Go rewrite, cutting some delivery timelines in half.",
     "on_linkedin": "On LinkedIn",
-    "on_linkedin_text": "Every week I share practical guides on Go, microservices, and backend architecture with 21K+ followers."
+    "on_linkedin_text": "Every week I share practical guides on microservices and backend architecture with 21K+ followers."
   },
   "work": {
     "heading": "Work",
@@ -109,17 +109,17 @@
     "stack": "Stack",
     "open_company": "Open {{ company }} in a new tab",
     "reddit": {
-      "meta": "Software engineer · 2025–present",
+      "meta": "Backend software engineer · 2025–present",
       "location": "Remote, San Francisco, US",
       "title": "Reddit",
       "summary": "Critical Python services moved to Go for a platform of 130M+ daily users.",
       "problem": "Python code topped out at 11 RPS per core, raising latency and cloud costs.",
       "approach": "Rewrote services in Go using tap compare, shadow traffic, feature flags, and Grafana. Co-led AI rewrite training.",
-      "outcome": "Half the latency, 15× efficiency (160 RPS/core), and $4.97M saved per year.",
+      "outcome": "Half the latency, 15× efficiency (160 RPS/core), and ≈$5M saved per year.",
       "image_alt": "Two Reddit app screens and Snoo, the Reddit mascot."
     },
     "sword": {
-      "meta": "Software engineer · 2024–2025",
+      "meta": "Backend software engineer · 2024–2025",
       "location": "Remote, Porto, Portugal",
       "title": "Sword Health",
       "summary": "Microservices for an AI Care clinical platform and a 100K+ download app.",
@@ -129,7 +129,7 @@
       "image_alt": "Sword Health products: a tablet that tracks an exercise, and a watch."
     },
     "moss": {
-      "meta": "Software engineer · 2023–2024",
+      "meta": "Backend software engineer · 2023–2024",
       "location": "Remote, Montevideo, Uruguay",
       "title": "Moss Earth",
       "summary": "Carbon-credit APIs and workflow automation for an Amazon climate-tech pioneer.",
@@ -156,7 +156,7 @@
     "release_title": "Release in small steps.",
     "release_text": "New code runs next to the old code with shadow traffic and feature flags before users depend on it. If answers differ, I catch it first.",
     "write_title": "Write it down.",
-    "write_text": "A clear guide prevents knowledge silos and outlasts any meeting. I document systems so the next engineer does not have to guess."
+    "write_text": "A clear guide prevents knowledge silos and outlasts any meeting. I document systems so the next engineer and AI tools have the context they need instead of guessing."
   },
   "education": {
     "heading": "Education",
@@ -164,21 +164,21 @@
     "courses": "Courses",
     "certificate": "Show certificate",
     "usp_title": "MBA in Software Engineering",
-    "usp_subtitle": "Universidade de São Paulo",
+    "usp_subtitle": "São Paulo, SP - Brazil",
     "estacio_title": "Computer Science",
-    "estacio_subtitle": "Uberlândia, Brazil",
+    "estacio_subtitle": "Uberlândia, MG - Brazil",
     "ufu_title": "Computer Science",
-    "ufu_subtitle": "Universidade Federal de Uberlândia",
+    "ufu_subtitle": "Uberlândia, MG - Brazil",
     "relational_databases": "Relational databases",
     "microservices": "Microservices"
   },
   "writing": {
     "heading": "Writing",
-    "intro": "Every week I break down Go, microservices, and backend architecture on LinkedIn. Here are the posts readers liked most.",
+    "intro": "Every week I break down microservices and backend architecture on LinkedIn. Here are the posts readers liked most.",
     "see_all": "See all posts on LinkedIn",
     "search_placeholder": "Search my posts by keyword",
     "search_label": "Search my posts on LinkedIn by keyword",
-    "search_hint": "Use a keyword, like \"rate limiting\" or \"Go\".",
+    "search_hint": "Use a keyword, like \"rate limiting\" or \"microservices\".",
     "search_submit": "Search on LinkedIn (opens in a new tab)",
     "position_range": "{{ first }}–{{ last }} of {{ total }}",
     "position_one": "{{ first }} of {{ total }}",
@@ -190,7 +190,7 @@
   },
   "contact": {
     "heading": "Write\nto me.",
-    "text": "My inbox is open. Reach out about software engineering, Go, scalable systems, or just to say hi.",
+    "text": "My inbox is open. Reach out about software engineering, Go, Rust, scalable systems, or just to say hi.",
     "email": "Send an email"
   },
   "footer": {

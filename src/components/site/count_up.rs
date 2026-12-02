@@ -151,6 +151,16 @@ mod tests {
     }
 
     #[test]
+    fn keeps_an_approximate_prefix() {
+        let english = NumberText::parse("≈$5M").expect("has a number");
+        assert_eq!(english.at(0.0), "≈$0M");
+        assert_eq!(english.at(1.0), "≈$5M");
+        let portuguese = NumberText::parse("≈US$ 5 mi").expect("has a number");
+        assert_eq!(portuguese.at(0.0), "≈US$ 0 mi");
+        assert_eq!(portuguese.at(1.0), "≈US$ 5 mi");
+    }
+
+    #[test]
     fn text_without_digits_has_no_number() {
         assert_eq!(NumberText::parse("½"), None);
     }

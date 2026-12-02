@@ -25,6 +25,7 @@ pub(crate) const SHARE_IMAGE: &str = "/images/about-photo.webp";
 /// The technologies in the "Stack" tile.
 pub(crate) const STACK: &[&str] = &[
     "Go",
+    "Rust",
     "Python",
     "TypeScript",
     "Node.js",
@@ -40,7 +41,7 @@ pub(crate) const STACK: &[&str] = &[
 ];
 
 /// The badges of each work card.
-pub(crate) const REDDIT_STACK: &[&str] = &["Go", "Python", "Grafana", "Feature flags"];
+pub(crate) const REDDIT_STACK: &[&str] = &["Go", "Rust", "Python", "Grafana"];
 pub(crate) const SWORD_STACK: &[&str] = &["Cloud Functions", "Pub/Sub", "gRPC", "REST"];
 pub(crate) const MOSS_STACK: &[&str] = &["Postgres", "New Relic", "Sentry", "OpenTelemetry"];
 pub(crate) const FLOWLAB_STACK: &[&str] = &["AWS", "Docker", "GitHub Actions", "REST"];

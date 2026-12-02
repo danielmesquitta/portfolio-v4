@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Daniel Mesquita · Engenheiro de Software",
-    "description": "Engenheiro de Software no Reddit. Há mais de {{ years }} anos construo APIs de alta escala, microsserviços e sistemas em nuvem com Go, Python e TypeScript.",
+    "description": "Engenheiro de Software no Reddit. Há mais de {{ years }} anos construo APIs de alta escala, microsserviços e sistemas em nuvem com Go, Rust, Python e TypeScript.",
     "not_found_title": "Página não encontrada · Daniel Mesquita"
   },
   "nav": {
@@ -56,7 +56,7 @@
   },
   "hero": {
     "headline": "Escalo sistemas\ne corto custos.",
-    "tagline": "Engenheiro de Software no Reddit. Há mais de {{ years }} anos construo APIs de alta escala, microsserviços e sistemas em nuvem com Go, Python e TypeScript.",
+    "tagline": "Engenheiro de Software no Reddit. Há mais de {{ years }} anos construo APIs de alta escala, microsserviços e sistemas em nuvem com Go, Rust, Python e TypeScript.",
     "see_work": "Ver meu trabalho",
     "resume": "Currículo",
     "chart_title": "Requisições por segundo por core",
@@ -69,12 +69,12 @@
     "method": "Por isso eu meço primeiro, mudo uma coisa e meço de novo.",
     "latency_value": "½",
     "latency_label": "da latência nos caminhos críticos do Reddit após migrar de Python para Go",
-    "savings_value": "US$ 4,97 mi",
+    "savings_value": "≈US$ 5 mi",
     "savings_label": "economizados por ano em custos de infraestrutura no Reddit",
     "cost_value": "20%",
     "cost_label": "menos custo de infraestrutura na API da Moss Earth após ajustes de SQL e cache",
     "users_value": "130 mi+",
-    "users_label": "usuários ativos por dia no Reddit, onde meus serviços em Go atendem o tráfego em produção"
+    "users_label": "usuários ativos por dia no Reddit, onde meus serviços backend atendem o tráfego em produção"
   },
   "about": {
     "heading": "Quem sou",
@@ -98,7 +98,7 @@
     "at_reddit": "No Reddit",
     "at_reddit_text": "Co-liderei uma iniciativa que ensinou engenheiros a usar IA na reescrita de Python para Go no Reddit, reduzindo alguns prazos pela metade.",
     "on_linkedin": "No LinkedIn",
-    "on_linkedin_text": "Toda semana compartilho guias práticos sobre Go, microsserviços e arquitetura backend com mais de 21 mil seguidores."
+    "on_linkedin_text": "Toda semana compartilho guias práticos sobre microsserviços e arquitetura backend com mais de 21 mil seguidores."
   },
   "work": {
     "heading": "Trabalho",
@@ -109,17 +109,17 @@
     "stack": "Stack",
     "open_company": "Abrir {{ company }} em uma nova aba",
     "reddit": {
-      "meta": "Engenheiro de software · 2025–atual",
+      "meta": "Engenheiro de software backend · 2025–atual",
       "location": "Remoto, San Francisco, EUA",
       "title": "Reddit",
       "summary": "Serviços críticos migrados de Python para Go para 130 mi+ usuários diários.",
       "problem": "O código em Python limitava a 11 RPS por core, elevando latência e custos.",
       "approach": "Reescrita em Go com tap compare, shadow traffic, feature flags e Grafana. Co-liderei o treinamento de IA.",
-      "outcome": "Metade da latência, 15× eficiência (160 RPS/core) e US$ 4,97 mi economizados por ano.",
+      "outcome": "Metade da latência, 15× eficiência (160 RPS/core) e ≈US$ 5 mi economizados por ano.",
       "image_alt": "Duas telas do app do Reddit e o Snoo, o mascote do Reddit."
     },
     "sword": {
-      "meta": "Engenheiro de software · 2024–2025",
+      "meta": "Engenheiro de software backend · 2024–2025",
       "location": "Remoto, Porto, Portugal",
       "title": "Sword Health",
       "summary": "Microsserviços para plataforma clínica de IA e app com 100 mil+ downloads.",
@@ -129,7 +129,7 @@
       "image_alt": "Produtos da Sword Health: um tablet que acompanha um exercício e um relógio."
     },
     "moss": {
-      "meta": "Engenheiro de software · 2023–2024",
+      "meta": "Engenheiro de software backend · 2023–2024",
       "location": "Remoto, Montevidéu, Uruguai",
       "title": "Moss Earth",
       "summary": "APIs de créditos de carbono e automação para pioneira climática na Amazônia.",
@@ -156,7 +156,7 @@
     "release_title": "Lançar em pequenos passos.",
     "release_text": "O código novo roda ao lado do antigo com shadow traffic e feature flags antes de os usuários dependerem dele. Se as respostas diferem, eu descubro primeiro.",
     "write_title": "Registrar por escrito.",
-    "write_text": "Um bom guia evita silos de conhecimento e dura mais que qualquer reunião. Documento sistemas para que a próxima pessoa não precise adivinhar."
+    "write_text": "Um bom guia evita silos de conhecimento e dura mais que qualquer reunião. Documento sistemas para que a próxima pessoa e ferramentas de IA tenham o contexto de que precisam em vez de adivinhar."
   },
   "education": {
     "heading": "Formação",
@@ -164,21 +164,21 @@
     "courses": "Cursos",
     "certificate": "Ver certificado",
     "usp_title": "MBA em Engenharia de Software",
-    "usp_subtitle": "Universidade de São Paulo",
+    "usp_subtitle": "São Paulo, SP - Brasil",
     "estacio_title": "Ciência da Computação",
-    "estacio_subtitle": "Uberlândia, Brasil",
+    "estacio_subtitle": "Uberlândia, MG - Brasil",
     "ufu_title": "Ciência da Computação",
-    "ufu_subtitle": "Universidade Federal de Uberlândia",
+    "ufu_subtitle": "Uberlândia, MG - Brasil",
     "relational_databases": "Bancos de dados relacionais",
     "microservices": "Microsserviços"
   },
   "writing": {
     "heading": "Escrita",
-    "intro": "Toda semana explico Go, microsserviços e arquitetura backend no LinkedIn. Estes são os posts que os leitores mais curtiram.",
+    "intro": "Toda semana explico microsserviços e arquitetura backend no LinkedIn. Estes são os posts que os leitores mais curtiram.",
     "see_all": "Ver todos os posts no LinkedIn",
     "search_placeholder": "Buscar posts por palavra-chave",
     "search_label": "Buscar nos meus posts no LinkedIn por palavra-chave",
-    "search_hint": "Use uma palavra-chave, como \"rate limiting\" ou \"Go\".",
+    "search_hint": "Use uma palavra-chave, como \"rate limiting\" ou \"microsserviços\".",
     "search_submit": "Buscar no LinkedIn (abre em uma nova aba)",
     "position_range": "{{ first }}–{{ last }} de {{ total }}",
     "position_one": "{{ first }} de {{ total }}",
@@ -190,7 +190,7 @@
   },
   "contact": {
     "heading": "Escreva\npara mim.",
-    "text": "Minha caixa de entrada está aberta. Fale comigo sobre engenharia de software, Go, sistemas escaláveis ou apenas para dar um oi.",
+    "text": "Minha caixa de entrada está aberta. Fale comigo sobre engenharia de software, Go, Rust, sistemas escaláveis ou apenas para dar um oi.",
     "email": "Enviar um e-mail"
   },
   "footer": {
