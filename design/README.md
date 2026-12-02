@@ -159,6 +159,7 @@ not animate. Without JavaScript the attribute is never set, so nothing hides.
 | Ask AI: messages rise in, thinking dots pulse | `.msg-in` and `.dots` in CSS                       |
 | Terminal: new lines fade in            | `.line-in` in CSS                                         |
 | Terminal: the title bar drags the window | `Drag` in `src/overlays/terminal.rs`, `offset` on `Modal` |
+| Terminal: the edges and corners resize the window, and a grip marks the bottom-right corner | `Resize`, `ResizeHandles` and `grip` in `src/overlays/terminal.rs` |
 
 ## Content gaps
 

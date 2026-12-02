@@ -154,6 +154,155 @@ impl Drag {
     }
 }
 
+/// The smallest window a resize allows, in pixels (width, height). It still
+/// shows the title bar and a few lines of 40 characters.
+const MIN_SIZE: (f64, f64) = (360.0, 240.0);
+
+/// A side of the window on one axis.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Side {
+    /// The left side, or the top.
+    Start,
+    /// The right side, or the bottom.
+    End,
+}
+
+/// A zone on the border of the window that resizes it: an edge or a corner.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Handle {
+    Top,
+    Right,
+    Bottom,
+    Left,
+    TopLeft,
+    TopRight,
+    BottomLeft,
+    BottomRight,
+}
+
+impl Handle {
+    /// Every handle. The corners come last, so they sit above the ends of the
+    /// edges on the page.
+    const ALL: [Self; 8] = [
+        Self::Top,
+        Self::Right,
+        Self::Bottom,
+        Self::Left,
+        Self::TopLeft,
+        Self::TopRight,
+        Self::BottomLeft,
+        Self::BottomRight,
+    ];
+
+    /// The side this handle moves on the horizontal axis, if any.
+    fn x(self) -> Option<Side> {
+        match self {
+            Self::Left | Self::TopLeft | Self::BottomLeft => Some(Side::Start),
+            Self::Right | Self::TopRight | Self::BottomRight => Some(Side::End),
+            Self::Top | Self::Bottom => None,
+        }
+    }
+
+    /// The side this handle moves on the vertical axis, if any.
+    fn y(self) -> Option<Side> {
+        match self {
+            Self::Top | Self::TopLeft | Self::TopRight => Some(Side::Start),
+            Self::Bottom | Self::BottomLeft | Self::BottomRight => Some(Side::End),
+            Self::Left | Self::Right => None,
+        }
+    }
+
+    /// Where the handle is in the window, and the pointer it shows. The
+    /// bottom-right corner is larger, because it covers the grip mark.
+    fn class(self) -> &'static str {
+        match self {
+            Self::Top => "inset-x-0 top-0 h-1.5 cursor-ns-resize",
+            Self::Right => "inset-y-0 right-0 w-1.5 cursor-ew-resize",
+            Self::Bottom => "inset-x-0 bottom-0 h-1.5 cursor-ns-resize",
+            Self::Left => "inset-y-0 left-0 w-1.5 cursor-ew-resize",
+            Self::TopLeft => "top-0 left-0 size-3.5 cursor-nwse-resize",
+            Self::TopRight => "top-0 right-0 size-3.5 cursor-nesw-resize",
+            Self::BottomLeft => "bottom-0 left-0 size-3.5 cursor-nesw-resize",
+            Self::BottomRight => "right-0 bottom-0 size-5 cursor-nwse-resize",
+        }
+    }
+}
+
+/// The size of the window and its offset from the center of the viewport.
+/// Both are (x, y) in pixels.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Placement {
+    size: (f64, f64),
+    offset: (f64, f64),
+}
+
+/// One resize of the window: from the press on a handle to the release.
+///
+/// Every pair is (x, y) in pixels.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Resize {
+    /// The pointer that started the resize. Other pointers do not resize.
+    pointer_id: i32,
+    /// The handle under the pointer at the press.
+    handle: Handle,
+    /// Where the pointer was at the press.
+    pointer: (f64, f64),
+    /// The offset of the window at the press.
+    origin: (f64, f64),
+    /// The box of the window at the press: (left, top, right, bottom).
+    window: (f64, f64, f64, f64),
+    /// The (width, height) of the page area.
+    viewport: (f64, f64),
+}
+
+impl Resize {
+    /// The size and the offset of the window when the pointer is at `pointer`.
+    ///
+    /// Only the sides of the handle move. The browser keeps the window in the
+    /// center, so a new size alone would move both sides by half of the
+    /// change. The offset moves by the same half, and the other side stays.
+    fn at(&self, pointer: (f64, f64)) -> Placement {
+        let (left, top, right, bottom) = self.window;
+        let (new_left, new_right) = stretch(
+            self.handle.x(),
+            (left, right),
+            pointer.0 - self.pointer.0,
+            self.viewport.0,
+            MIN_SIZE.0,
+        );
+        let (new_top, new_bottom) = stretch(
+            self.handle.y(),
+            (top, bottom),
+            pointer.1 - self.pointer.1,
+            self.viewport.1,
+            MIN_SIZE.1,
+        );
+        Placement {
+            size: (new_right - new_left, new_bottom - new_top),
+            offset: (
+                self.origin.0 + (new_left - left + new_right - right) / 2.0,
+                self.origin.1 + (new_top - top + new_bottom - bottom) / 2.0,
+            ),
+        }
+    }
+}
+
+/// Moves one side of the window by `delta` on one axis. `span` is the (start,
+/// end) of the window on that axis.
+///
+/// The side stops at the edge of the viewport (0 or `limit`), and where the
+/// window would be shorter than `min`. A window that is already past an edge,
+/// or shorter than `min`, does not go further.
+fn stretch(side: Option<Side>, span: (f64, f64), delta: f64, limit: f64, min: f64) -> (f64, f64) {
+    let (start, end) = span;
+    let min = min.min(end - start);
+    match side {
+        None => span,
+        Some(Side::Start) => ((start + delta).clamp(start.min(0.0), end - min), end),
+        Some(Side::End) => (start, (end + delta).clamp(start + min, end.max(limit))),
+    }
+}
+
 /// One line on the screen: a command the reader typed, or output.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Line {
@@ -293,6 +442,116 @@ fn TitleBar(
     }
 }
 
+/// The edges and corners of the window, which resize it.
+///
+/// `frame` is the whole window. A resize writes the new size to `size` and
+/// moves `offset`, so the side across from the handle stays where it is.
+#[component]
+fn ResizeHandles(
+    frame: NodeRef<html::Div>,
+    offset: RwSignal<(f64, f64)>,
+    size: RwSignal<Option<(f64, f64)>>,
+    input: NodeRef<html::Input>,
+) -> impl IntoView {
+    let resize = StoredValue::new(None::<Resize>);
+
+    // The size the reader chose may not fit a new viewport, so use the default
+    // size again.
+    let viewport_resize = window_event_listener(ev::resize, move |_| {
+        resize.set_value(None);
+        size.set(None);
+    });
+    on_cleanup(move || viewport_resize.remove());
+
+    let on_resize_start = move |handle: Handle, event: ev::PointerEvent| {
+        if event.button() != 0 {
+            return;
+        }
+        // A handle has no children, so the target is the handle.
+        let (Some(frame), Some(root), Some(target)) = (
+            frame.get_untracked(),
+            document().document_element(),
+            event
+                .target()
+                .and_then(|target| target.dyn_into::<web_sys::Element>().ok()),
+        ) else {
+            return;
+        };
+        let rect = frame.get_bounding_client_rect();
+        resize.set_value(Some(Resize {
+            pointer_id: event.pointer_id(),
+            handle,
+            pointer: (f64::from(event.client_x()), f64::from(event.client_y())),
+            origin: offset.get_untracked(),
+            window: (rect.left(), rect.top(), rect.right(), rect.bottom()),
+            viewport: (
+                f64::from(root.client_width()),
+                f64::from(root.client_height()),
+            ),
+        }));
+        // With the capture, the handle gets the move events even when the
+        // pointer is outside it. Fails only when the pointer is already gone.
+        let _ = target.set_pointer_capture(event.pointer_id());
+    };
+
+    let on_resize_move = move |event: ev::PointerEvent| {
+        if let Some(resize) = resize.get_value()
+            && resize.pointer_id == event.pointer_id()
+        {
+            let placement = resize.at((f64::from(event.client_x()), f64::from(event.client_y())));
+            size.set(Some(placement.size));
+            offset.set(placement.offset);
+        }
+    };
+
+    // The press took the focus from the input. Give it back, so the reader can
+    // type at once.
+    let on_resize_end = move |_: ev::PointerEvent| {
+        if resize.get_value().is_some() {
+            resize.set_value(None);
+            focus(input);
+        }
+    };
+
+    // `touch-none` stops a finger from scrolling the page instead of resizing.
+    Handle::ALL
+        .into_iter()
+        .map(|handle| {
+            view! {
+                <div
+                    on:pointerdown=move |event| on_resize_start(handle, event)
+                    on:pointermove=on_resize_move
+                    on:pointerup=on_resize_end
+                    on:pointercancel=on_resize_end
+                    on:lostpointercapture=on_resize_end
+                    class=format!("absolute z-10 touch-none select-none {}", handle.class())
+                ></div>
+            }
+        })
+        .collect_view()
+}
+
+/// The mark in the bottom-right corner that says the window can be resized.
+/// The corner handle is above it and takes the press.
+fn grip() -> impl IntoView {
+    view! {
+        <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 12 12"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            aria-hidden="true"
+            focusable="false"
+            class="pointer-events-none absolute right-[5px] bottom-[5px] size-3 text-muted-foreground"
+        >
+            <path d="M11 5 5 11" />
+            <path d="M11 9 9 11" />
+        </svg>
+    }
+}
+
 #[component]
 pub(crate) fn Terminal() -> impl IntoView {
     let i18n = use_i18n();
@@ -304,12 +563,16 @@ pub(crate) fn Terminal() -> impl IntoView {
     let frame = NodeRef::<html::Div>::new();
     // How far the reader has dragged the window from the center.
     let offset = RwSignal::new((0.0, 0.0));
+    // The (width, height) the reader gave the window. `None` is the default
+    // size, which comes from the classes of the frame.
+    let size = RwSignal::new(None::<(f64, f64)>);
 
-    // Each open starts in the center. The reset happens here and not on close,
-    // so the window does not jump while it fades out.
+    // Each open starts in the center, at the default size. The reset happens
+    // here and not on close, so the window does not jump while it fades out.
     Effect::new(move |_| {
         if overlay.is_open(Overlay::Terminal) {
             offset.set((0.0, 0.0));
+            size.set(None);
             focus(input);
         }
     });
@@ -351,38 +614,47 @@ pub(crate) fn Terminal() -> impl IntoView {
         <Modal
             overlay=Overlay::Terminal
             label=move || t_string!(i18n, terminal.title)
-            class="w-[min(800px,calc(100vw-2.5rem))]"
             offset
         >
+            // The dialog has no size of its own: it is as large as this frame.
             <div
                 node_ref=frame
-                class="flex h-[min(520px,calc(100dvh-4rem))] flex-col overflow-hidden rounded-xl border bg-background"
+                style:width=move || size.get().map(|(width, _)| format!("{width}px"))
+                style:height=move || size.get().map(|(_, height)| format!("{height}px"))
+                class="relative h-[min(520px,calc(100dvh-4rem))] w-[min(800px,calc(100vw-2.5rem))]"
             >
-                <TitleBar frame offset input />
-                <Separator />
-                <div
-                    node_ref=screen
-                    on:click=move |_| focus(input)
-                    class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-5 type-code"
-                >
-                    <p class="text-muted-foreground">{t!(i18n, terminal.intro)}</p>
-                    <Log lines />
-                    <form on:submit=on_submit class="flex items-center gap-2">
-                        {prompt()}
-                        <input
-                            node_ref=input
-                            type="text"
-                            autofocus=true
-                            autocomplete="off"
-                            autocapitalize="off"
-                            spellcheck="false"
-                            aria-label=move || t_string!(i18n, terminal.input_label)
-                            prop:value=draft
-                            on:input=move |event| draft.set(event_target_value(&event))
-                            class="min-w-0 flex-1 bg-transparent caret-primary outline-none"
-                        />
-                    </form>
+                // The round corners clip this box and all that is in it. The
+                // handles are outside it, so a press at the tip of a corner
+                // resizes the window and does not land on the dark layer.
+                <div class="flex size-full flex-col overflow-hidden rounded-xl border bg-background">
+                    <TitleBar frame offset input />
+                    <Separator />
+                    <div
+                        node_ref=screen
+                        on:click=move |_| focus(input)
+                        class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-5 type-code"
+                    >
+                        <p class="text-muted-foreground">{t!(i18n, terminal.intro)}</p>
+                        <Log lines />
+                        <form on:submit=on_submit class="flex items-center gap-2">
+                            {prompt()}
+                            <input
+                                node_ref=input
+                                type="text"
+                                autofocus=true
+                                autocomplete="off"
+                                autocapitalize="off"
+                                spellcheck="false"
+                                aria-label=move || t_string!(i18n, terminal.input_label)
+                                prop:value=draft
+                                on:input=move |event| draft.set(event_target_value(&event))
+                                class="min-w-0 flex-1 bg-transparent caret-primary outline-none"
+                            />
+                        </form>
+                    </div>
                 </div>
+                {grip()}
+                <ResizeHandles frame offset size input />
             </div>
         </Modal>
     }
@@ -495,5 +767,95 @@ mod tests {
             (400.0, 600.0),
         );
         assert_eq!(drag.offset_at((300.0, 300.0)), (0.0, 0.0));
+    }
+
+    /// A press at (1000, 500) on `handle` of an 800×520 window in the center
+    /// of a 1440×900 viewport. The window has 320 px of room on each side, and
+    /// 190 px above and below.
+    fn resize_from_center(handle: Handle) -> Resize {
+        Resize {
+            pointer_id: 1,
+            handle,
+            pointer: (1000.0, 500.0),
+            origin: (0.0, 0.0),
+            window: (320.0, 190.0, 1120.0, 710.0),
+            viewport: (1440.0, 900.0),
+        }
+    }
+
+    /// The box of the window, (left, top, right, bottom), that `placement`
+    /// gives in a 1440×900 viewport.
+    fn window_box(placement: Placement) -> (f64, f64, f64, f64) {
+        let left = (1440.0 - placement.size.0) / 2.0 + placement.offset.0;
+        let top = (900.0 - placement.size.1) / 2.0 + placement.offset.1;
+        (left, top, left + placement.size.0, top + placement.size.1)
+    }
+
+    #[test]
+    fn the_right_edge_follows_the_pointer_and_the_left_edge_stays() {
+        let placement = resize_from_center(Handle::Right).at((1100.0, 700.0));
+        assert_eq!(placement.size, (900.0, 520.0));
+        assert_eq!(window_box(placement), (320.0, 190.0, 1220.0, 710.0));
+    }
+
+    #[test]
+    fn the_left_edge_follows_the_pointer_and_the_right_edge_stays() {
+        let placement = resize_from_center(Handle::Left).at((900.0, 700.0));
+        assert_eq!(placement.size, (900.0, 520.0));
+        assert_eq!(window_box(placement), (220.0, 190.0, 1120.0, 710.0));
+    }
+
+    #[test]
+    fn a_corner_moves_its_two_sides() {
+        let placement = resize_from_center(Handle::TopRight).at((1050.0, 450.0));
+        assert_eq!(window_box(placement), (320.0, 140.0, 1170.0, 710.0));
+        let placement = resize_from_center(Handle::BottomLeft).at((950.0, 550.0));
+        assert_eq!(window_box(placement), (270.0, 190.0, 1120.0, 760.0));
+    }
+
+    #[test]
+    fn each_side_stops_at_the_edge_of_the_viewport() {
+        let placement = resize_from_center(Handle::BottomRight).at((9000.0, 9000.0));
+        assert_eq!(window_box(placement), (320.0, 190.0, 1440.0, 900.0));
+        let placement = resize_from_center(Handle::TopLeft).at((-9000.0, -9000.0));
+        assert_eq!(window_box(placement), (0.0, 0.0, 1120.0, 710.0));
+    }
+
+    #[test]
+    fn the_window_stops_at_the_smallest_size() {
+        let placement = resize_from_center(Handle::BottomRight).at((-9000.0, -9000.0));
+        assert_eq!(placement.size, MIN_SIZE);
+        assert_eq!(window_box(placement), (320.0, 190.0, 680.0, 430.0));
+        let placement = resize_from_center(Handle::TopLeft).at((9000.0, 9000.0));
+        assert_eq!(placement.size, MIN_SIZE);
+        assert_eq!(window_box(placement), (760.0, 470.0, 1120.0, 710.0));
+    }
+
+    #[test]
+    fn a_second_resize_starts_from_where_the_first_one_ended() {
+        // The right edge is already 100 px further right.
+        let resize = Resize {
+            pointer_id: 1,
+            handle: Handle::Bottom,
+            pointer: (700.0, 710.0),
+            origin: (50.0, 0.0),
+            window: (320.0, 190.0, 1220.0, 710.0),
+            viewport: (1440.0, 900.0),
+        };
+        let placement = resize.at((700.0, 760.0));
+        assert_eq!(window_box(placement), (320.0, 190.0, 1220.0, 760.0));
+    }
+
+    #[test]
+    fn a_window_smaller_than_the_smallest_size_does_not_shrink() {
+        let resize = Resize {
+            pointer_id: 1,
+            handle: Handle::BottomRight,
+            pointer: (340.0, 220.0),
+            origin: (0.0, 0.0),
+            window: (20.0, 20.0, 340.0, 220.0),
+            viewport: (360.0, 240.0),
+        };
+        assert_eq!(resize.at((0.0, 0.0)).size, (320.0, 200.0));
     }
 }

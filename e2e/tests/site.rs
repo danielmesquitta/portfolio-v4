@@ -486,6 +486,102 @@ async fn the_title_bar_drags_the_terminal_inside_the_viewport(
     session.close().await
 }
 
+/// The box of the terminal in whole pixels: left, top, right, bottom.
+async fn terminal_box(page: &Page) -> Result<[f64; 4]> {
+    page.evaluate(
+        "() => {
+            const box = document.querySelector('dialog[open]').getBoundingClientRect();
+            return [box.left, box.top, box.right, box.bottom].map(Math.round);
+        }",
+        None::<&()>,
+    )
+    .await
+}
+
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[tokio::test]
+async fn the_edges_resize_the_terminal_inside_the_viewport(#[case] device: Device) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    session.open("/").await?;
+    let terminal = open_terminal(page).await?;
+    let start = terminal_box(page).await?;
+    let [left, top, right, bottom] = start;
+    assert_eq!(
+        (right - left, bottom - top),
+        (800.0, 520.0),
+        "the default size"
+    );
+
+    // The bottom-right corner moves the right and bottom edges. A press 2 px
+    // inside the window is on the handle.
+    drag(
+        page,
+        (right - 2.0, bottom - 2.0),
+        (right + 98.0, bottom + 58.0),
+    )
+    .await?;
+    assert_eq!(
+        terminal_box(page).await?,
+        [left, top, right + 100.0, bottom + 60.0],
+        "the corner did not move only the right and bottom edges"
+    );
+
+    // The left edge moves alone, and only sideways.
+    drag(page, (left + 2.0, top + 290.0), (left - 48.0, top + 400.0)).await?;
+    assert_eq!(
+        terminal_box(page).await?,
+        [left - 50.0, top, right + 100.0, bottom + 60.0],
+        "the left edge did not move alone"
+    );
+
+    // The command input has the focus again, so the keys go to the terminal.
+    let keyboard = page.keyboard();
+    keyboard.type_text("whoami", None).await?;
+    keyboard.press("Enter", None).await?;
+    expect(terminal.get_by_role(AriaRole::Log, None))
+        .to_contain_text("Backend engineer at Reddit.")
+        .await?;
+
+    // A resize past a corner stops at the edges of the viewport.
+    drag(page, (right + 98.0, bottom + 58.0), (1439.0, 899.0)).await?;
+    assert_eq!(
+        terminal_gaps(page).await?[2..],
+        [0, 0],
+        "the window is not at the right and bottom edges"
+    );
+
+    // The window does not get smaller than 360×240.
+    let [left, top, right, bottom] = terminal_box(page).await?;
+    drag(page, (left + 2.0, top + 2.0), (1439.0, 899.0)).await?;
+    assert_eq!(
+        terminal_box(page).await?,
+        [right - 360.0, bottom - 240.0, right, bottom],
+        "the window is not 360×240 with the same right and bottom edges"
+    );
+
+    // The title bar still drags the smaller window.
+    let grip = title_bar_grip(&terminal).await?;
+    drag(page, grip, (grip.0 - 100.0, grip.1 - 100.0)).await?;
+    assert_eq!(
+        terminal_box(page).await?,
+        [right - 460.0, bottom - 340.0, right - 100.0, bottom - 100.0],
+        "the drag did not move the resized window"
+    );
+
+    // The next open starts at the default size in the center.
+    keyboard.press("Escape", None).await?;
+    expect(terminal.clone()).to_be_hidden().await?;
+    open_terminal(page).await?;
+    assert_eq!(
+        terminal_box(page).await?,
+        start,
+        "the window did not return to the default box"
+    );
+    session.close().await
+}
+
 // ---------------------------------------------------------------------------
 // Ask AI
 
