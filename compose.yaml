@@ -2,7 +2,7 @@
 # not this file.
 #
 # The Ask AI chat counts its questions in Redis when REDIS_URL is set
-# (src/ask/limit/redis.rs). To try that locally:
+# (src/server/ask/limit/redis.rs). To try that locally:
 #
 #     make redis-up      # start it, and wait until it accepts connections
 #     make redis-down    # stop it; the counts are gone

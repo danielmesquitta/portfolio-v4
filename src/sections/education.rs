@@ -5,9 +5,9 @@ use leptos::prelude::*;
 use crate::components::site::cards::EducationRow;
 use crate::components::site::layout::{Ground, Section};
 use crate::components::site::reveal::reveal;
-use crate::data::{COURSES, Course, Tag};
 use crate::i18n::{Locale, t, t_string, td_string, use_i18n};
-use crate::locale::{MonthStyle, month_year};
+use crate::logic::data::{COURSES, Course, Tag};
+use crate::logic::locale::{MonthStyle, month_year};
 
 /// The name of a course tag in the reader's language.
 fn tag_name(locale: Locale, tag: Tag) -> String {

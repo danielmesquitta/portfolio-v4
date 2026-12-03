@@ -6,9 +6,10 @@ use leptos_router::hooks::use_location;
 
 use crate::components::site::button::{ButtonSize, ButtonVariant, button_class};
 use crate::components::site::layout::ActiveSection;
-use crate::data::{SHARE_IMAGE, SITE_URL};
 use crate::i18n::{I18nSubContextProvider, t, t_string, td_string, use_i18n};
-use crate::locale::{self, home_path};
+use crate::logic::data::{SHARE_IMAGE, SITE_URL};
+use crate::logic::locale::{self, home_path};
+use crate::logic::today::Today;
 use crate::overlays::SiteChrome;
 use crate::sections::about::About;
 use crate::sections::belief::Belief;
@@ -18,7 +19,6 @@ use crate::sections::hero::Hero;
 use crate::sections::principles::Principles;
 use crate::sections::work::Work;
 use crate::sections::writing::Writing;
-use crate::today::Today;
 
 /// Title, description, language links, and link preview tags for the home page.
 ///

@@ -132,7 +132,7 @@ tokio = { version = "1", features = [
   "macros",
   "time",
 ], optional = true }
-# Ask AI (src/ask/). Only the Responses API of the OpenAI client, to keep the build small.
+# Ask AI (src/server/ask/). Only the Responses API of the OpenAI client, to keep the build small.
 async-openai = { version = "0.43", default-features = false, features = [
   "responses",
   "rustls",
@@ -143,7 +143,7 @@ pdf_oxide = { version = "0.3", default-features = false, optional = true }
 dotenvy = { version = "0.15", optional = true }
 serde_json = { version = "1", optional = true }
 # The shared store that counts Ask AI questions when several servers run
-# (src/ask/limit/redis.rs). Only the async client, TLS, and Lua scripts.
+# (src/server/ask/limit/redis.rs). Only the async client, TLS, and Lua scripts.
 redis = { version = "1.8", default-features = false, features = [
   "tokio-rustls-comp",
   "tls-rustls-webpki-roots",
@@ -164,7 +164,7 @@ leptos_i18n_build = "0.6.4"
 [dev-dependencies]
 serde_json = "1"
 # Starts a Redis container for each test of the Redis limiter
-# (src/ask/limit/redis.rs). The default features are off: they turn on "ring",
+# (src/server/ask/limit/redis.rs). The default features are off: they turn on "ring",
 # a second TLS provider next to "aws-lc-rs" of the server build. With both,
 # rustls cannot choose one, and TLS code that names no provider panics.
 testcontainers = { version = "0.28", default-features = false, features = [

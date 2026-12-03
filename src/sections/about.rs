@@ -6,8 +6,8 @@ use tw_merge::tw_merge;
 use crate::components::site::cards::TagList;
 use crate::components::site::layout::{Ground, Section};
 use crate::components::site::reveal::reveal;
-use crate::data::STACK;
 use crate::i18n::{t, t_string, use_i18n};
+use crate::logic::data::STACK;
 
 /// One rounded tile of the bento grid. It rises when it scrolls into view. A
 /// `lg:[--i:1]` in `class` delays it, so a desktop row enters from left to right.

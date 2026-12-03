@@ -9,12 +9,12 @@ use leptos::html;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 
-use crate::ask::{MAX_ANSWER_CHARS, MAX_QUESTION_CHARS, MAX_TURNS, Role, Turn, ask};
 use crate::components::site::button::{ButtonSize, ButtonVariant, ROUND_SUBMIT, button_class};
 use crate::components::site::icon::{Icon, IconName};
 use crate::components::site::modal::{Modal, Overlay, use_overlay};
 use crate::components::ui::separator::Separator;
 use crate::i18n::{t, t_string, td_string, use_i18n};
+use crate::logic::ask::{MAX_ANSWER_CHARS, MAX_QUESTION_CHARS, MAX_TURNS, Role, Turn, ask};
 
 /// Whether the model sees a message when the visitor asks the next question.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

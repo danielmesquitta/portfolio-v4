@@ -5,10 +5,10 @@ use leptos::prelude::*;
 use crate::components::site::cards::{WorkCard, WorkText};
 use crate::components::site::layout::Section;
 use crate::components::site::reveal::reveal;
-use crate::data::{
+use crate::i18n::{t, t_string, use_i18n};
+use crate::logic::data::{
     FLOWLAB, FLOWLAB_STACK, MOSS, MOSS_STACK, REDDIT, REDDIT_STACK, SWORD, SWORD_STACK,
 };
-use crate::i18n::{t, t_string, use_i18n};
 
 /// A translated string as a signal, for component props.
 macro_rules! text {

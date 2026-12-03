@@ -10,9 +10,9 @@ use crate::components::site::icon::{Icon, IconName};
 use crate::components::site::layout::{Lines, Section};
 use crate::components::site::nav::LangSwitch;
 use crate::components::site::reveal::reveal;
-use crate::data::{EMAIL, GITHUB_URL, LINKEDIN_URL, MAILTO, RESUME_URL};
 use crate::i18n::{t, t_string, use_i18n};
-use crate::today::Today;
+use crate::logic::data::{EMAIL, GITHUB_URL, LINKEDIN_URL, MAILTO, RESUME_URL};
+use crate::logic::today::Today;
 
 /// How long the address gives way to "Email address copied".
 const COPIED_NOTE: Duration = Duration::from_secs(2);
