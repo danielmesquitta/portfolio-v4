@@ -8,7 +8,7 @@ Penpot file; see `design/README.md`.
 ## Run it
 
 ```sh
-make setup   # once: the WebAssembly target, cargo-leptos, and the Rust/UI CLI
+make setup   # once: the WebAssembly target, cargo-leptos, the Rust/UI CLI, and cargo-llvm-cov
 make dev     # http://127.0.0.1:3000, rebuilds when a file changes
 ```
 
@@ -18,6 +18,7 @@ make dev     # http://127.0.0.1:3000, rebuilds when a file changes
 
 ```sh
 make check       # formatting, clippy, and the Rust tests (needs Docker, see below)
+make coverage    # the Rust tests again, with test coverage (needs Docker too)
 make e2e-setup   # once: the Chromium for the browser tests
 make e2e         # builds the site, starts it, and runs the browser tests in e2e/
 make e2e-release # the same tests against the release build (slower to build)
@@ -30,10 +31,31 @@ driver on the first build. `tests/` holds the fast tests that need no server.
 
 `make check` needs a running Docker. The tests of the Ask AI limits each start a Redis
 container with [testcontainers](https://github.com/testcontainers/testcontainers-rs) and
-remove it when they end (`src/ask/limit/redis.rs`).
+remove it when they end (`src/server/ask/limit/redis.rs`).
 
-GitHub Actions runs `make check` and `make e2e-release` on every pull request to `main` and
-on every push to `main` (`.github/workflows/ci.yml`). It never calls OpenAI, so it needs no key.
+GitHub Actions runs `make check`, `make coverage`, and `make e2e-release` on every pull request
+to `main` and on every push to `main` (`.github/workflows/ci.yml`). It never calls OpenAI, so it
+needs no key.
+
+### Test coverage
+
+`make coverage` runs the Rust tests with
+[cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) and prints, for each file, how many
+lines the tests ran. It fails when the total is below 80% (`COVERAGE_MIN` in the `Makefile`).
+The full report, line by line, is `target/llvm-cov/html/index.html`. On GitHub, the summary of
+a run shows the table, and the report is the `coverage-report` download.
+
+Coverage counts only the code that unit tests can run. It leaves out the Leptos view code: the
+pages, and everything in `src/sections/`, `src/overlays/`, and `src/components/`. The browser
+tests check that code. `COVERAGE_IGNORE` in the `Makefile` holds the exact list.
+
+The code that coverage counts has two folders:
+
+- `src/logic/`: code that the server and the browser both use. Logic that belongs to one view
+  goes in a folder with the name of that view, for example `src/logic/terminal/commands.rs`
+  for `src/overlays/terminal.rs`. Put new logic of a view there, with its tests.
+- `src/server/`: code that only the server runs, such as the Ask AI code. It compiles only
+  with the `ssr` feature, so none of it reaches the browser.
 
 ## Addresses
 
@@ -50,11 +72,11 @@ on every push to `main` (`.github/workflows/ci.yml`). It never calls OpenAI, so 
 | To change                         | Edit                                                     |
 | --------------------------------- | -------------------------------------------------------- |
 | Any text, in any language         | `locales/en.json`, `locales/pt.json`, `locales/es.json`  |
-| Links, images, posts, courses, technology names | `src/data.rs`                              |
+| Links, images, posts, courses, technology names | `src/logic/data.rs`                        |
 | Colors, fonts, type sizes, motion | `style/tailwind.css`                                     |
 | One section of the page           | `src/sections/`                                          |
 | The overlays (⌘K menu, terminal, Ask AI, phone menu) | `src/overlays/`                       |
-| What the Ask AI chat knows and its rules | `src/ask/knowledge.rs`, `knowledge/linkedin.pdf`, `knowledge/resume.pdf` |
+| What the Ask AI chat knows and its rules | `src/server/ask/knowledge.rs`, `knowledge/linkedin.pdf`, `knowledge/resume.pdf` |
 
 English is the source language: a key must exist in `en.json` first, and the code refers to
 keys by name, so a wrong key does not compile. `tests/locales.rs` fails when Portuguese or
@@ -84,7 +106,7 @@ A visitor opens the chat panel in three ways: the Ask AI button, the quick menu 
 and the phone menu. On desktop the button stays at the bottom right of the window. On a phone
 it is in the navigation pill at the bottom.
 
-The chat panel sends the conversation to the server function `ask` (`src/ask.rs`). The server
+The chat panel sends the conversation to the server function `ask` (`src/logic/ask.rs`). The server
 calls an OpenAI model and streams the answer back word by word.
 
 **What the model knows.** One text with the rules and three sources, in the order of trust.
@@ -94,15 +116,15 @@ When two sources disagree, the model follows the one that comes first.
    LinkedIn profile, click **More** → **Save to PDF**, replace the file, and commit.
 2. **Resume:** `knowledge/resume.pdf`, built into the server. To update it, replace the file
    and commit. `make check` fails when the server cannot read the new file well. The Resume
-   button opens another copy (`RESUME_URL` in `src/data.rs`), so update that one too.
-3. **Website:** the English text in `locales/en.json` and the facts in `src/data.rs`.
+   button opens another copy (`RESUME_URL` in `src/logic/data.rs`), so update that one too.
+3. **Website:** the English text in `locales/en.json` and the facts in `src/logic/data.rs`.
 
 **What it answers.** Only questions about Daniel's work and background. For any other
 question the model answers the marker `OFF_TOPIC`, and the server shows a fixed sentence
-instead. The rules are in `src/ask/knowledge.rs`.
+instead. The rules are in `src/server/ask/knowledge.rs`.
 
 **Limits.** One visitor may ask 20 questions in 10 minutes, and the whole site 300 a day
-(`src/ask/limit.rs`). A visitor is one IPv4 address or one IPv6 /64 network. Also set a
+(`src/server/ask/limit.rs`). A visitor is one IPv4 address or one IPv6 /64 network. Also set a
 monthly budget in the OpenAI dashboard.
 
 The counts live in one of two places:
@@ -128,7 +150,7 @@ visitor is a hash of the address, made with `ASK_LIMIT_SECRET`, and it expires a
 minutes.
 
 **Check the model.** `make check` and `make e2e` never call OpenAI. `make ask-eval` does: it
-asks the real model the questions in `src/ask/eval.rs` and checks each answer. Run it after
+asks the real model the questions in `src/server/ask/eval.rs` and checks each answer. Run it after
 you change the rules, the sources, or the model. When a question that should be blocked gets
 an answer on the live site, add it to that list first.
 

@@ -1,6 +1,7 @@
 [toolchain]
 channel = "stable"
-# `make fmt-check` and `make lint` need these two.
-components = ["rustfmt", "clippy"]
+# `make fmt-check` and `make lint` need the first two. `make coverage` needs
+# llvm-tools: cargo-llvm-cov uses it to read the coverage data.
+components = ["rustfmt", "clippy", "llvm-tools"]
 # The browser build compiles to WebAssembly.
 targets = ["wasm32-unknown-unknown"]

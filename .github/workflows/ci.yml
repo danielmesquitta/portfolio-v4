@@ -1,5 +1,5 @@
-# Runs the checks from the Makefile on GitHub, as three jobs side by side:
-# lint, tests, and browser tests against the release build.
+# Runs the checks from the Makefile on GitHub, as four jobs side by side:
+# lint, tests, test coverage, and browser tests against the release build.
 # No job calls OpenAI: the browser tests use a local stand-in, so CI needs no secret.
 
 name: CI
@@ -82,6 +82,54 @@ jobs:
       # already has a running Docker.
       - name: Run the tests
         run: make test
+
+  # Test coverage: how much of the code the tests run. This job runs the same
+  # tests as the Tests job again, with cargo-llvm-cov. It is a job of its own,
+  # so a problem in the coverage tool never hides a test result.
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: cargo-llvm-cov
+
+      # Fails when the line coverage is below COVERAGE_MIN in the Makefile.
+      # Like the Tests job, it starts Redis containers on the machine's Docker.
+      - name: Run the tests with coverage
+        run: make coverage
+
+      # The next two steps also run when the step above fails, so the summary
+      # and the report show which files lack tests.
+      - name: Add the coverage table to the run summary
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo '## Test coverage'
+            echo '```'
+            make --no-print-directory coverage-table
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The HTML report shows each file line by line. Download it from the
+      # page of the run.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: coverage-report
+          path: target/llvm-cov/html
 
   e2e:
     name: Browser tests

@@ -14,10 +14,11 @@ help: ## List the available targets
 # Setup
 
 .PHONY: setup
-setup: ## Install the tools this project needs (WASM target, cargo-leptos, ui)
+setup: ## Install the tools this project needs (WASM target, cargo-leptos, ui, cargo-llvm-cov)
 	rustup target add wasm32-unknown-unknown
 	cargo install --locked cargo-leptos
 	cargo install --locked ui-cli
+	cargo install --locked cargo-llvm-cov
 
 # ---------------------------------------------------------------------------
 # Run and build
@@ -64,6 +65,46 @@ lint: ## Run clippy on both builds and the browser tests, and treat warnings as 
 
 .PHONY: check
 check: fmt-check lint test ## Run every check: formatting, clippy, and tests
+
+# Minimum line coverage in percent. `make coverage` fails below it.
+COVERAGE_MIN ?= 80
+
+# Coverage counts only the code that unit tests can run. This pattern names the
+# files it leaves out:
+# - src/main.rs, lib.rs, app.rs, and pages.rs: the server start and the pages.
+# - Everything in src/sections/, src/overlays/, and src/components/: Leptos view
+#   code. The browser tests in e2e/ check it.
+# - src/server/ask/eval.rs: test code that only `make ask-eval` runs.
+# Coverage counts all other code: src/logic/ and src/server/. Logic that
+# belongs to a view goes in src/logic/<view>/, with its tests, for example
+# src/logic/terminal/commands.rs.
+COVERAGE_IGNORE := /src/(main|lib|app|pages)\.rs$$|/src/(sections|overlays|components)/|/src/server/ask/eval\.rs$$
+
+# Builds a report from the data of the last `make coverage` run.
+COVERAGE_REPORT := cargo llvm-cov report --ignore-filename-regex '$(COVERAGE_IGNORE)'
+
+# Test coverage: how much of the code the tests run. This target runs the same
+# two test runs as `make test` (the "ssr" and the "hydrate" builds) with
+# cargo-llvm-cov, and merges them into one report. A line counts as covered
+# when a test of either build runs it.
+# - It calls cargo, not `cargo leptos test`: cargo-llvm-cov must start the
+#   tests itself to collect the data.
+# - --no-report keeps the data of each run, so `report` can merge them.
+# - The HTML report (target/llvm-cov/html/index.html) comes before the check
+#   of the minimum, so it exists when the check fails.
+# `make check` does not run this target: it would run every test twice.
+.PHONY: coverage
+coverage: ## Run the tests and report the line coverage (fails below COVERAGE_MIN)
+	cargo llvm-cov clean --workspace
+	cargo llvm-cov --no-report --package portfolio-v4 --no-default-features --features ssr
+	cargo llvm-cov --no-report --package portfolio-v4 --lib --no-default-features --features hydrate
+	$(COVERAGE_REPORT) --html
+	$(COVERAGE_REPORT) --fail-under-lines $(COVERAGE_MIN)
+
+# CI puts this table into the summary of the run.
+.PHONY: coverage-table
+coverage-table: ## Print the coverage table of the last `make coverage` run
+	@$(COVERAGE_REPORT)
 
 # Browser tests with Playwright, in the e2e/ crate. playwright-rs brings its own
 # Playwright driver, with Node inside, so the project needs no Node. Run
@@ -112,7 +153,7 @@ ask-eval: ## Check the answers of the real Ask AI model (needs OPENAI_API_KEY, c
 # has REDIS_URL=redis://127.0.0.1:6379 and an ASK_LIMIT_SECRET. Without
 # REDIS_URL the server counts in memory and needs no Redis.
 # The tests do not use it: each test of the Redis limiter starts a Redis
-# container of its own (src/ask/limit/redis.rs).
+# container of its own (src/server/ask/limit/redis.rs).
 # Set REDIS_PORT when port 6379 is taken.
 REDIS_PORT ?= 6379
 export REDIS_PORT
