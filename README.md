@@ -50,7 +50,7 @@ remove it when they end (`src/ask/limit/redis.rs`).
 | Colors, fonts, type sizes, motion | `style/tailwind.css`                                     |
 | One section of the page           | `src/sections/`                                          |
 | The overlays (⌘K menu, terminal, Ask AI, phone menu) | `src/overlays/`                       |
-| What the Ask AI chat knows and its rules | `src/ask/knowledge.rs`, `knowledge/linkedin.pdf`  |
+| What the Ask AI chat knows and its rules | `src/ask/knowledge.rs`, `knowledge/linkedin.pdf`, `knowledge/resume.pdf` |
 
 English is the source language: a key must exist in `en.json` first, and the code refers to
 keys by name, so a wrong key does not compile. `tests/locales.rs` fails when Portuguese or
@@ -88,8 +88,9 @@ When two sources disagree, the model follows the one that comes first.
 
 1. **LinkedIn:** `knowledge/linkedin.pdf`, built into the server. To update it, open your
    LinkedIn profile, click **More** → **Save to PDF**, replace the file, and commit.
-2. **Resume:** the PDF that the Resume button links to (`RESUME_URL` in `src/data.rs`). The
-   server downloads it when it starts and once a day.
+2. **Resume:** `knowledge/resume.pdf`, built into the server. To update it, replace the file
+   and commit. `make check` fails when the server cannot read the new file well. The Resume
+   button opens another copy (`RESUME_URL` in `src/data.rs`), so update that one too.
 3. **Website:** the English text in `locales/en.json` and the facts in `src/data.rs`.
 
 **What it answers.** Only questions about Daniel's work and background. For any other

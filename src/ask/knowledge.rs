@@ -1,18 +1,17 @@
 //! What the Ask AI model knows and which rules it follows.
 //!
 //! The model gets one long text, the prompt: the rules, then three sources in
-//! the order of trust. `LinkedIn` comes from `knowledge/linkedin.pdf`, which is
-//! built into the binary. The resume is the PDF at [`RESUME_URL`], which the
-//! server downloads when it starts and once a day. The website is the English
-//! text in `locales/en.json` and the facts in `src/data.rs`.
+//! the order of trust. `LinkedIn` comes from `knowledge/linkedin.pdf` and the
+//! resume from `knowledge/resume.pdf`. Both files are built into the binary,
+//! so a new file needs a new build. The website is the English text in
+//! `locales/en.json` and the facts in `src/data.rs`.
 //!
 //! The prompt is the same for every visitor, so `OpenAI` caches it and charges
 //! much less for it from the second question on.
 
 use std::error::Error;
 use std::fmt;
-use std::sync::{Arc, RwLock};
-use std::time::Duration;
+use std::sync::Arc;
 
 use leptos::logging::{log, warn};
 use serde_json::{Map, Value};
@@ -34,6 +33,9 @@ const SITE_COPY: &str = include_str!("../../locales/en.json");
 /// The `LinkedIn` profile, saved from the profile page with More → Save to PDF.
 const LINKEDIN_PDF: &[u8] = include_bytes!("../../knowledge/linkedin.pdf");
 
+/// The resume. Daniel replaces this file by hand when the resume changes.
+const RESUME_PDF: &[u8] = include_bytes!("../../knowledge/resume.pdf");
+
 /// The top-level keys of `locales/en.json` that hold page content. The other
 /// keys are labels of the interface, such as the menu, and tell nothing about
 /// Daniel.
@@ -47,15 +49,6 @@ const CONTENT_KEYS: [&str; 8] = [
     "writing",
     "contact",
 ];
-
-/// How long the resume download may take.
-const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(10);
-
-/// How often the server downloads the resume again, so a new PDF needs no restart.
-const REFRESH_EVERY: Duration = Duration::from_hours(24);
-
-/// How long the server waits after a failed download before it tries again.
-const RETRY_AFTER: Duration = Duration::from_mins(5);
 
 /// What stands in the prompt for a source that could not be read.
 const NOT_AVAILABLE: &str = "(not available)";
@@ -102,13 +95,11 @@ Assistant: {marker}
 Visitor: What salary does he expect?
 Assistant: I do not know that. You can write to Daniel at {email}."#;
 
-/// Why the resume could not be loaded.
+/// Why a PDF in `knowledge/` could not be used.
 #[derive(Debug)]
-pub(crate) enum ResumeError {
-    /// The request failed, or the server answered with an error status.
-    Download(reqwest::Error),
+enum PdfError {
     /// The file is not a PDF that the library can read.
-    Pdf(String),
+    Unreadable(String),
     /// The text does not contain Daniel's email address. This happens when the
     /// PDF library breaks words apart, and then the numbers are broken too.
     Garbled,
@@ -116,135 +107,90 @@ pub(crate) enum ResumeError {
     Panicked,
 }
 
-impl fmt::Display for ResumeError {
+impl fmt::Display for PdfError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Download(_) => write!(f, "cannot download the resume"),
-            Self::Pdf(reason) => write!(f, "cannot read the resume PDF: {reason}"),
-            Self::Garbled => write!(f, "the resume text does not contain {EMAIL}"),
-            Self::Panicked => write!(f, "the PDF library panicked on the resume"),
+            Self::Unreadable(reason) => write!(f, "cannot read the PDF: {reason}"),
+            Self::Garbled => write!(f, "the text does not contain {EMAIL}"),
+            Self::Panicked => write!(f, "the PDF library panicked"),
         }
     }
 }
 
-impl Error for ResumeError {
-    fn source(&self) -> Option<&(dyn Error + 'static)> {
-        match self {
-            Self::Download(error) => Some(error),
-            Self::Pdf(_) | Self::Garbled | Self::Panicked => None,
-        }
-    }
-}
+impl Error for PdfError {}
 
-impl From<reqwest::Error> for ResumeError {
-    fn from(error: reqwest::Error) -> Self {
-        Self::Download(error)
-    }
-}
-
-/// The prompt, kept current while the server runs.
+/// The prompt. It is built once, when the server starts.
 #[derive(Debug)]
 pub(crate) struct Knowledge {
-    linkedin: Option<String>,
-    // An `Arc<str>` so each question takes a cheap copy and holds no lock
-    // while the model answers.
-    prompt: RwLock<Arc<str>>,
+    // An `Arc<str>` so each question takes a cheap copy.
+    prompt: Arc<str>,
 }
 
 impl Knowledge {
-    /// Reads the `LinkedIn` PDF and builds the prompt without the resume.
+    /// Reads the `LinkedIn` and resume PDFs and builds the prompt.
     ///
-    /// When the PDF cannot be read, the prompt has no `LinkedIn` text and the
-    /// log says why.
+    /// When a PDF cannot be read, the prompt has no text for that source and
+    /// the log says why. The same happens when the resume text lacks Daniel's
+    /// email address (see [`PdfError::Garbled`]).
     pub(crate) async fn load() -> Self {
-        let linkedin = match pdf_text(LINKEDIN_PDF.to_vec()).await {
-            Ok(text) => {
-                log!("Ask AI: LinkedIn profile loaded, {} characters", text.len());
-                Some(text)
-            }
-            Err(error) => {
-                warn!("Ask AI: no LinkedIn profile: {error}");
-                None
-            }
-        };
-        let prompt = compose(linkedin.as_deref(), None);
+        let (linkedin, resume) = tokio::join!(
+            pdf_text(LINKEDIN_PDF.to_vec()),
+            pdf_text(RESUME_PDF.to_vec()),
+        );
+        let linkedin = loaded("LinkedIn profile", linkedin);
+        let resume = loaded("resume", resume.and_then(check_resume));
+        let prompt = compose(linkedin.as_deref(), resume.as_deref());
         Self {
-            linkedin,
-            prompt: RwLock::new(prompt.into()),
+            prompt: prompt.into(),
         }
     }
 
     /// The rules and all sources, as one text.
-    ///
-    /// # Panics
-    ///
-    /// Panics when another thread panicked while it held the lock.
     pub(crate) fn prompt(&self) -> Arc<str> {
-        let prompt = self.prompt.read().expect("the prompt lock is poisoned");
-        Arc::clone(&prompt)
+        Arc::clone(&self.prompt)
     }
+}
 
-    /// Builds the prompt again with this resume text.
-    pub(super) fn set_resume(&self, resume: &str) {
-        let prompt = compose(self.linkedin.as_deref(), Some(resume));
-        *self.prompt.write().expect("the prompt lock is poisoned") = prompt.into();
-    }
-
-    /// Downloads the resume now and then once a day, for as long as the server
-    /// runs. After a failure the prompt keeps the last good resume, and the
-    /// next try comes sooner.
-    pub(crate) async fn keep_resume_current(self: Arc<Self>, http: reqwest::Client) {
-        loop {
-            let wait = match fetch_resume(&http, RESUME_URL).await {
-                Ok(resume) => {
-                    log!("Ask AI: resume loaded, {} characters", resume.len());
-                    self.set_resume(&resume);
-                    REFRESH_EVERY
-                }
-                Err(error) => {
-                    let cause = error
-                        .source()
-                        .map_or_else(String::new, |cause| format!(": {cause}"));
-                    warn!("Ask AI: no new resume: {error}{cause}");
-                    RETRY_AFTER
-                }
-            };
-            tokio::time::sleep(wait).await;
+/// Writes to the log whether the source `name` was read, and returns its text.
+fn loaded(name: &str, text: Result<String, PdfError>) -> Option<String> {
+    match text {
+        Ok(text) => {
+            log!("Ask AI: {name} loaded, {} characters", text.len());
+            Some(text)
+        }
+        Err(error) => {
+            warn!("Ask AI: no {name}: {error}");
+            None
         }
     }
 }
 
-/// Downloads the resume PDF from `url` and returns its text.
+/// Returns the resume text when it holds Daniel's email address.
 ///
-/// # Errors
-///
-/// Fails when the download fails, when the file is not a readable PDF, or when
-/// the text lacks Daniel's email address (see [`ResumeError::Garbled`]).
-pub(crate) async fn fetch_resume(http: &reqwest::Client, url: &str) -> Result<String, ResumeError> {
-    let response = http.get(url).timeout(DOWNLOAD_TIMEOUT).send().await?;
-    let bytes = response.error_for_status()?.bytes().await?;
-    let text = pdf_text(bytes.to_vec()).await?;
+/// The address is a cheap sign that the PDF library kept the words whole. The
+/// `LinkedIn` PDF gets no such check: it breaks the address over two lines.
+fn check_resume(text: String) -> Result<String, PdfError> {
     if text.contains(EMAIL) {
         Ok(text)
     } else {
-        Err(ResumeError::Garbled)
+        Err(PdfError::Garbled)
     }
 }
 
 /// The text of a PDF. It runs on a blocking thread, because reading a PDF uses
 /// the CPU for a while.
-async fn pdf_text(bytes: Vec<u8>) -> Result<String, ResumeError> {
+async fn pdf_text(bytes: Vec<u8>) -> Result<String, PdfError> {
     tokio::task::spawn_blocking(move || read_pdf(bytes))
         .await
-        .map_err(|_| ResumeError::Panicked)?
+        .map_err(|_| PdfError::Panicked)?
 }
 
-fn read_pdf(bytes: Vec<u8>) -> Result<String, ResumeError> {
+fn read_pdf(bytes: Vec<u8>) -> Result<String, PdfError> {
     let document = pdf_oxide::PdfDocument::from_bytes(bytes)
-        .map_err(|error| ResumeError::Pdf(error.to_string()))?;
+        .map_err(|error| PdfError::Unreadable(error.to_string()))?;
     let text = document
         .extract_all_text()
-        .map_err(|error| ResumeError::Pdf(error.to_string()))?;
+        .map_err(|error| PdfError::Unreadable(error.to_string()))?;
     Ok(tidy(&text))
 }
 
@@ -490,37 +436,37 @@ mod tests {
 
     /// The `LinkedIn` PDF breaks the email address over two lines, so it is a
     /// real file that fails the check.
-    #[tokio::test]
-    async fn a_resume_without_the_email_address_is_refused() {
-        use axum::{Router, routing::get};
+    #[test]
+    fn a_resume_without_the_email_address_is_refused() {
+        let garbled = check_resume(linkedin());
+        assert!(matches!(garbled, Err(PdfError::Garbled)), "{garbled:?}");
+    }
 
-        let app = Router::new().route("/resume.pdf", get(|| async { LINKEDIN_PDF }));
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-            .await
-            .expect("a free port");
-        let address = listener.local_addr().expect("the address of the listener");
-        tokio::spawn(async move { axum::serve(listener, app).await });
-
-        let http = reqwest::Client::new();
-        let garbled = fetch_resume(&http, &format!("http://{address}/resume.pdf")).await;
-        assert!(matches!(garbled, Err(ResumeError::Garbled)), "{garbled:?}");
-        let missing = fetch_resume(&http, &format!("http://{address}/none.pdf")).await;
+    #[test]
+    fn a_file_that_is_not_a_pdf_is_refused() {
+        let unreadable = read_pdf(b"not a PDF".to_vec());
         assert!(
-            matches!(missing, Err(ResumeError::Download(_))),
-            "{missing:?}"
+            matches!(unreadable, Err(PdfError::Unreadable(_))),
+            "{unreadable:?}"
         );
     }
 
-    /// Downloads the real resume, so `make check` does not run it. Run it with
-    /// `make ask-eval`.
-    #[tokio::test]
-    #[ignore = "downloads the resume from GitHub"]
-    async fn the_real_resume_keeps_its_numbers() {
-        let resume = fetch_resume(&reqwest::Client::new(), RESUME_URL)
-            .await
-            .expect("the resume downloads and reads");
+    /// Fails when a new `knowledge/resume.pdf` reads badly. After you replace
+    /// the file, change these words if the new resume no longer holds them.
+    #[test]
+    fn the_resume_pdf_keeps_its_numbers() {
+        let resume = read_pdf(RESUME_PDF.to_vec())
+            .and_then(check_resume)
+            .expect("knowledge/resume.pdf is a readable PDF with the email address");
         for words in ["from 11 to 160 RPS/core", "100K+ downloads", "1M+ daily"] {
             assert!(resume.contains(words), "no {words:?} in the resume text");
         }
+    }
+
+    #[tokio::test]
+    async fn the_prompt_holds_both_pdfs() {
+        let prompt = Knowledge::load().await.prompt();
+        assert!(!prompt.contains(NOT_AVAILABLE), "a source is missing");
+        assert!(prompt.contains("Reddit, Inc."), "no LinkedIn text");
     }
 }

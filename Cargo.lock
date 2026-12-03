@@ -3880,7 +3880,6 @@ dependencies = [
  "leptos_ui",
  "pdf_oxide",
  "redis",
- "reqwest",
  "serde",
  "serde_json",
  "sha2 0.10.9",

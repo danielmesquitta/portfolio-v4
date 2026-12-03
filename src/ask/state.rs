@@ -45,8 +45,8 @@ impl AskState {
     /// | `REDIS_URL` | A Redis store that counts the questions for all servers. Unset, each server counts in memory. |
     /// | `ASK_LIMIT_SECRET` | The key of the hash that hides addresses in that store. Needed with `REDIS_URL`. |
     ///
-    /// It also starts the task that downloads the resume now and once a day,
-    /// so it must run inside a Tokio runtime.
+    /// It reads the PDFs on a blocking thread, so it must run inside a Tokio
+    /// runtime.
     ///
     /// # Errors
     ///
@@ -70,8 +70,6 @@ impl AskState {
             }
             header
         });
-
-        tokio::spawn(Arc::clone(&knowledge).keep_resume_current(reqwest::Client::new()));
 
         Ok(Self(Arc::new(Inner {
             model,

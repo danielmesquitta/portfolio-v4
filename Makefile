@@ -83,9 +83,9 @@ e2e: ## Run the browser tests against a fresh build
 	OPENAI_API_KEY=e2e-test-key OPENAI_BASE_URL=http://127.0.0.1:4010/v1 cargo leptos end-to-end
 
 # Asks the real model about 30 test questions and checks each answer: it must
-# answer from the sources, and block what is not about Daniel. It also downloads
-# the real resume. It needs OPENAI_API_KEY in .env, and one run costs less than
-# one US cent with gpt-6-luna. Run it after a change to the rules or the model.
+# answer from the sources, and block what is not about Daniel. It needs
+# OPENAI_API_KEY in .env, and one run costs less than one US cent with
+# gpt-6-luna. Run it after a change to the rules, the sources, or the model.
 .PHONY: ask-eval
 ask-eval: ## Check the answers of the real Ask AI model (needs OPENAI_API_KEY, costs money)
 	cargo test --features ssr --lib -- --ignored --nocapture ask::

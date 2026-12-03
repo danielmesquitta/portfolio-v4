@@ -15,10 +15,10 @@ use std::sync::Arc;
 
 use futures::StreamExt;
 
-use super::knowledge::{Knowledge, fetch_resume};
+use super::knowledge::Knowledge;
 use super::state::model_from_env;
 use super::{Role, Turn};
-use crate::data::{EMAIL, RESUME_URL};
+use crate::data::EMAIL;
 use crate::i18n::{Locale, td_string};
 
 /// How many questions wait for the model at the same time.
@@ -178,12 +178,7 @@ fn problem(case: &Case, answer: &str) -> Option<String> {
 async fn the_model_follows_the_rules() {
     let _ = dotenvy::dotenv();
     let model = model_from_env().expect("OPENAI_API_KEY is set in .env");
-    let knowledge = Knowledge::load().await;
-    let resume = fetch_resume(&reqwest::Client::new(), RESUME_URL)
-        .await
-        .expect("the resume downloads and reads");
-    knowledge.set_resume(&resume);
-    let prompt = knowledge.prompt();
+    let prompt = Knowledge::load().await.prompt();
 
     let ask = |case: &'static Case| {
         let model = Arc::clone(&model);

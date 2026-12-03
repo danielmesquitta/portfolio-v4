@@ -137,11 +137,7 @@ async-openai = { version = "0.43", default-features = false, features = [
   "responses",
   "rustls",
 ], optional = true }
-# Downloads the resume PDF. Keep the version that async-openai uses, so the build has one copy.
-reqwest = { version = "0.13", default-features = false, features = [
-  "rustls",
-], optional = true }
-# Reads the text of the resume and LinkedIn PDFs.
+# Reads the text of the resume and LinkedIn PDFs in knowledge/.
 pdf_oxide = { version = "0.3", default-features = false, optional = true }
 # Loads .env, which holds OPENAI_API_KEY on a developer machine.
 dotenvy = { version = "0.15", optional = true }
@@ -190,7 +186,6 @@ ssr = [
   "dep:tokio",
   "dep:leptos_axum",
   "dep:async-openai",
-  "dep:reqwest",
   "dep:pdf_oxide",
   "dep:dotenvy",
   "dep:serde_json",
