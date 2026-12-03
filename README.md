@@ -32,8 +32,8 @@ driver on the first build. `tests/` holds the fast tests that need no server.
 container with [testcontainers](https://github.com/testcontainers/testcontainers-rs) and
 remove it when they end (`src/ask/limit/redis.rs`).
 
-GitHub Actions runs `make check` and `make e2e-release` on every pull request to `main`
-(`.github/workflows/ci.yml`). It never calls OpenAI, so it needs no key.
+GitHub Actions runs `make check` and `make e2e-release` on every pull request to `main` and
+on every push to `main` (`.github/workflows/ci.yml`). It never calls OpenAI, so it needs no key.
 
 ## Addresses
 

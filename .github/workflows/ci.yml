@@ -5,10 +5,11 @@
 name: CI
 
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
-  # Lets you start a run by hand from the Actions tab. A run on main fills the
-  # build cache that every pull request can read (see the note above `jobs`).
+  # Lets you start a run by hand from the Actions tab.
   workflow_dispatch:
 
 # The jobs only read the code.
@@ -16,9 +17,10 @@ permissions:
   contents: read
 
 # A new push to a pull request stops the older run of that pull request.
+# Runs on main always finish, so each commit on main has a result.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -26,10 +28,8 @@ env:
 # In every job:
 # - `rustup toolchain install` reads rust-toolchain.toml: the channel, the
 #   WebAssembly target, rustfmt, and clippy.
-# - Each run saves a build cache. GitHub lets a pull request read its own
-#   caches and the caches of main, but not those of another pull request. No
-#   run starts on main by itself, so the first run of a pull request builds
-#   from nothing, unless someone started a run on main by hand before.
+# - Only main saves the build cache. Pull requests read it, so the caches of
+#   many branches do not fill the 10 GB that GitHub gives a repository.
 jobs:
   lint:
     name: Lint
@@ -51,6 +51,7 @@ jobs:
       # the Playwright driver into the extra folder during the build.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-directories: ~/.cache/playwright-rust
 
       - name: Run clippy
@@ -69,6 +70,8 @@ jobs:
         run: rustup toolchain install
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # A prebuilt binary: `cargo install` would compile it for several minutes.
       - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
@@ -98,6 +101,7 @@ jobs:
       # - cargo-leptos: the Tailwind, wasm-bindgen, and wasm-opt binaries.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-directories: |
             ~/.cache/playwright-rust
             ~/.cache/ms-playwright
