@@ -1,4 +1,6 @@
 [toolchain]
 channel = "stable"
+# `make fmt-check` and `make lint` need these two.
+components = ["rustfmt", "clippy"]
 # The browser build compiles to WebAssembly.
 targets = ["wasm32-unknown-unknown"]

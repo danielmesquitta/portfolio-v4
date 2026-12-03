@@ -1,0 +1,14 @@
+# Dependabot opens a pull request when an action in .github/workflows/ has a
+# new release. The workflows pin each action to a commit, so without this file
+# the actions would never update.
+
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # One pull request a week for all actions, instead of one for each action.
+    groups:
+      actions:
+        patterns: ["*"]
