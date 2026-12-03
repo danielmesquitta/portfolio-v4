@@ -20,6 +20,7 @@ make dev     # http://127.0.0.1:3000, rebuilds when a file changes
 make check       # formatting, clippy, and the Rust tests (needs Docker, see below)
 make e2e-setup   # once: the Chromium for the browser tests
 make e2e         # builds the site, starts it, and runs the browser tests in e2e/
+make e2e-release # the same tests against the release build (slower to build)
 make ask-eval    # asks the real Ask AI model about 30 test questions (see "Ask AI")
 ```
 
@@ -30,6 +31,9 @@ driver on the first build. `tests/` holds the fast tests that need no server.
 `make check` needs a running Docker. The tests of the Ask AI limits each start a Redis
 container with [testcontainers](https://github.com/testcontainers/testcontainers-rs) and
 remove it when they end (`src/ask/limit/redis.rs`).
+
+GitHub Actions runs `make check` and `make e2e-release` on every pull request to `main` and
+on every push to `main` (`.github/workflows/ci.yml`). It never calls OpenAI, so it needs no key.
 
 ## Addresses
 

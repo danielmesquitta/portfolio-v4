@@ -72,15 +72,30 @@ check: fmt-check lint test ## Run every check: formatting, clippy, and tests
 e2e-setup: ## Install the Chromium for the browser tests
 	cargo run -p e2e --bin install-browsers
 
-# cargo-leptos builds the site, starts the server, runs `end2end-cmd` from
-# Cargo.toml (`cargo test`) in e2e/, and stops the server.
-#
+# Chromium needs system libraries that a fresh Linux machine may lack. This
+# target also installs them with the system package manager, so it uses sudo.
+# CI runs it (.github/workflows/ci.yml); a new Linux machine may need it once.
+.PHONY: e2e-setup-deps
+e2e-setup-deps: ## Install the Chromium and its system libraries (uses sudo)
+	cargo run -p e2e --bin install-browsers -- --with-deps
+
 # The two variables point the Ask AI chat at a stand-in for OpenAI that the
 # tests start (e2e/src/openai.rs), so a test run spends no money. They win over
 # the values in .env. The site server and the tests both read OPENAI_BASE_URL.
+E2E_ENV := OPENAI_API_KEY=e2e-test-key OPENAI_BASE_URL=http://127.0.0.1:4010/v1
+
+# cargo-leptos builds the site, starts the server, runs `end2end-cmd` from
+# Cargo.toml (`cargo test`) in e2e/, and stops the server.
 .PHONY: e2e
 e2e: ## Run the browser tests against a fresh build
-	OPENAI_API_KEY=e2e-test-key OPENAI_BASE_URL=http://127.0.0.1:4010/v1 cargo leptos end-to-end
+	$(E2E_ENV) cargo leptos end-to-end
+
+# The same tests against the release build: the size-optimized WebAssembly of
+# the `wasm-release` profile, after wasm-opt. This is the build a host runs,
+# and CI tests it. The build takes several minutes longer than `make e2e`.
+.PHONY: e2e-release
+e2e-release: ## Run the browser tests against a release build (CI runs this)
+	$(E2E_ENV) cargo leptos end-to-end --release
 
 # Asks the real model about 30 test questions and checks each answer: it must
 # answer from the sources, and block what is not about Daniel. It needs
