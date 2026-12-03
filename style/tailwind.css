@@ -576,7 +576,7 @@
   }
 
   /* A language switch fades the old text into the new text (see
-     `switch_locale` in locale.rs). */
+     `switch_locale` in src/logic/locale.rs). */
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation-duration: 200ms;

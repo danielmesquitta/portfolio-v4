@@ -15,8 +15,8 @@ use futures::{SinkExt, Stream, StreamExt};
 use leptos::logging::{log, warn};
 
 use super::knowledge::OFF_TOPIC_MARKER;
-use super::{Role, Turn};
 use crate::i18n::{Locale, td_string};
+use crate::logic::ask::{Role, Turn};
 
 /// The most tokens one answer may use. Reasoning tokens count too, so the
 /// visible answer is shorter. A higher value raises the cost of the most

@@ -7,9 +7,9 @@ use leptos_router::components::{Outlet, Route, Router, Routes};
 use leptos_router::path;
 
 use crate::i18n::{I18nContextProvider, Locale};
+use crate::logic::platform::Platform;
+use crate::logic::today::Today;
 use crate::pages::{HomePage, NotFoundPage};
-use crate::platform::Platform;
-use crate::today::Today;
 
 /// Builds the full HTML document that the server sends for every page.
 pub fn shell(options: LeptosOptions) -> impl IntoView {

@@ -7,9 +7,9 @@ use crate::components::site::button::{ButtonSize, ButtonVariant, button_class};
 use crate::components::site::icon::{Icon, IconName};
 use crate::components::site::modal::{Modal, Overlay, use_overlay};
 use crate::components::site::nav::{LangLabel, LangSwitch};
-use crate::data::RESUME_URL;
 use crate::i18n::{t, t_string, use_i18n};
-use crate::locale::section_href;
+use crate::logic::data::RESUME_URL;
+use crate::logic::locale::section_href;
 
 /// A big section link. It closes the menu, then the router scrolls to the section.
 #[component]

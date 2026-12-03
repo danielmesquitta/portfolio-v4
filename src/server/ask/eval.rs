@@ -17,9 +17,9 @@ use futures::StreamExt;
 
 use super::knowledge::Knowledge;
 use super::state::model_from_env;
-use super::{Role, Turn};
-use crate::data::EMAIL;
 use crate::i18n::{Locale, td_string};
+use crate::logic::ask::{Role, Turn};
+use crate::logic::data::EMAIL;
 
 /// How many questions wait for the model at the same time.
 const PARALLEL: usize = 6;

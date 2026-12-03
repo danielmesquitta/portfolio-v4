@@ -6,6 +6,7 @@ use leptos_use::{UseIntersectionObserverOptions, use_intersection_observer_with_
 use tw_merge::tw_merge;
 
 use super::reveal::reveal;
+use crate::logic::layout::lines::split_lines;
 
 /// The ground of a section. Paper flips the color tokens to the white set.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -98,11 +99,6 @@ pub(crate) fn GridLines() -> impl IntoView {
     }
 }
 
-/// Splits a headline at the line breaks in its translation.
-pub(crate) fn split_lines(text: &str) -> Vec<&str> {
-    text.split('\n').collect()
-}
-
 /// A big headline, one masked box per line, so each line can rise from behind
 /// the bottom edge of its box (`line` and `line-inner` in style/tailwind.css).
 ///
@@ -154,23 +150,5 @@ pub(crate) fn SectionLabel(
             <span aria-hidden="true" class="size-2 bg-primary"></span>
             {children()}
         </p>
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_headline_splits_at_its_line_breaks() {
-        assert_eq!(
-            split_lines("I make slow\nservices fast."),
-            ["I make slow", "services fast."]
-        );
-    }
-
-    #[test]
-    fn a_headline_without_a_break_is_one_line() {
-        assert_eq!(split_lines("Write to me."), ["Write to me."]);
     }
 }

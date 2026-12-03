@@ -54,7 +54,7 @@ Every tap target on a phone is at least 44 px tall. A small text link gets there
 | Contact, Footer        | `src/sections/contact.rs`              | `Lines`, `EmailAddress`, `LangSwitch`        |
 | Quick menu             | `src/overlays/quick_menu.rs`           | `Modal`, Rust/UI `Kbd`, `Separator`          |
 | Terminal               | `src/overlays/terminal.rs`             | `Modal`, Rust/UI `Separator`                 |
-| Ask AI                 | `src/overlays/ask_ai.rs`, `src/ask.rs` | `Modal`, Rust/UI `Separator`                 |
+| Ask AI                 | `src/overlays/ask_ai.rs`, `src/logic/ask.rs`, `src/server/ask.rs` | `Modal`, Rust/UI `Separator`                 |
 | Ask AI button (desktop) | `src/overlays/ask_ai.rs` (`AskAiButton`) | `Icon`                                    |
 | Phone menu             | `src/overlays/phone_menu.rs`           | `Modal`, `LangSwitch`                        |
 | Page progress line     | `src/pages.rs` (`HomePage`)            | CSS only (`.scroll-progress`)                |
@@ -147,21 +147,21 @@ not animate. Without JavaScript the attribute is never set, so nothing hides.
 | -------------------------------------- | --------------------------------------------------------- |
 | Navigation link of the section in view | `Section` reports itself to `ActiveSection`               |
 | Blue square slides under that link     | `.nav-marker`, placed by `NavPill` in `nav.rs`            |
-| Phone pill slides away on a scroll down and returns on a scroll up | `BarScroll` and `data-hidden` in `nav.rs` |
-| Shortcut hint: ⌘K on Apple devices, Ctrl K elsewhere | `src/platform.rs`, `ShortcutHint` in `nav.rs` |
+| Phone pill slides away on a scroll down and returns on a scroll up | `BarScroll` in `src/logic/nav/bar_scroll.rs`, `data-hidden` in `nav.rs` |
+| Shortcut hint: ⌘K on Apple devices, Ctrl K elsewhere | `src/logic/platform.rs`, `ShortcutHint` in `nav.rs` |
 | Overlays fade in; Ask AI slides in     | `dialog.overlay*` in CSS                                  |
 | Overlays leave the same way            | `dialog.overlay:not([open])` in CSS, where the browser supports `overlay` |
-| Language switch fades the old text into the new | `switch_locale` in `src/locale.rs` (view transition) |
+| Language switch fades the old text into the new | `switch_locale` in `src/logic/locale.rs` (view transition) |
 | Arrows move, education rows shift, footer links underline under the pointer | Tailwind classes in `cards.rs`, `.link-grow` |
 | A course row is one link to its certificate | `after:inset-0` on the link in `EducationRow` |
-| The image panel of a work card is one link to the company; under the pointer its arrow button turns blue and the image grows to 102 % | `WorkCard` in `cards.rs`, links in `src/data.rs` |
+| The image panel of a work card is one link to the company; under the pointer its arrow button turns blue and the image grows to 102 % | `WorkCard` in `cards.rs`, links in `src/logic/data.rs` |
 | Copy button in Contact shows "Email address copied" for 2 s | `EmailAddress` in `contact.rs` |
-| The search bar in Writing opens LinkedIn's search for Daniel's posts in a new tab. A hint line under it says to search by keyword | `PostSearch` and `linkedin_search_url` in `writing.rs`, address in `src/data.rs` |
+| The search bar in Writing opens LinkedIn's search for Daniel's posts in a new tab. A hint line under it says to search by keyword | `PostSearch` in `writing.rs`, `linkedin_search_url` in `src/logic/writing/search.rs`, address in `src/logic/data.rs` |
 | The round Send and Search buttons are disabled while their field is empty (`Round button` in Penpot) | `ROUND_SUBMIT` in `button.rs`, `Composer` in `ask_ai.rs`, `PostSearch` in `writing.rs` |
 | Ask AI: messages rise in, thinking dots pulse | `.msg-in` and `.dots` in CSS                       |
 | Terminal: new lines fade in            | `.line-in` in CSS                                         |
-| Terminal: the title bar drags the window | `Drag` in `src/overlays/terminal.rs`, `offset` on `Modal` |
-| Terminal: the edges and corners resize the window, and a grip marks the bottom-right corner | `Resize`, `ResizeHandles` and `grip` in `src/overlays/terminal.rs` |
+| Terminal: the title bar drags the window | `Drag` in `src/logic/terminal/window.rs`, `TitleBar` in `src/overlays/terminal.rs`, `offset` on `Modal` |
+| Terminal: the edges and corners resize the window, and a grip marks the bottom-right corner | `Resize` in `src/logic/terminal/window.rs`, `ResizeHandles` and `grip` in `src/overlays/terminal.rs` |
 
 ## Content gaps
 

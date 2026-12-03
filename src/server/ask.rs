@@ -1,8 +1,9 @@
-//! The server endpoint behind the Ask AI panel.
+//! The server side of the Ask AI panel.
 //!
-//! The panel sends the conversation, and the endpoint streams the answer of an
-//! `OpenAI` model back as text. The model answers only about Daniel, from the
-//! `LinkedIn` profile, the resume, and the text of this site.
+//! The panel calls the endpoint `ask` in `src/logic/ask.rs`, and the endpoint
+//! calls [`answer`] here. The answer of an `OpenAI` model streams back as
+//! text. The model answers only about Daniel, from the `LinkedIn` profile, the
+//! resume, and the text of this site.
 //!
 //! - `knowledge`: the rules and the facts the model gets.
 //! - `limit`: how many questions a visitor and the whole site may ask.
@@ -10,71 +11,23 @@
 //! - `state`: the settings, and what the server keeps between requests.
 
 use leptos::prelude::*;
-use leptos::server_fn::codec::{Json, StreamingText, TextStream};
-use serde::{Deserialize, Serialize};
+use leptos::server_fn::codec::TextStream;
 
 use crate::i18n::Locale;
+use crate::logic::ask::{MAX_ANSWER_CHARS, MAX_QUESTION_CHARS, MAX_TURNS, Role, Turn};
 
-#[cfg(all(test, feature = "ssr"))]
+#[cfg(test)]
 mod eval;
-#[cfg(feature = "ssr")]
 mod knowledge;
-#[cfg(feature = "ssr")]
 mod limit;
-#[cfg(feature = "ssr")]
 mod openai;
-#[cfg(feature = "ssr")]
 mod state;
 
-#[cfg(feature = "ssr")]
 pub use state::{AskConfigError, AskState};
 
-/// The longest question the panel sends and the server accepts.
-pub(crate) const MAX_QUESTION_CHARS: usize = 500;
-
-/// How many messages of the conversation the panel sends with a question. The
-/// model sees no older message, so a long conversation forgets its start.
-pub(crate) const MAX_TURNS: usize = 10;
-
-/// The longest earlier answer the server accepts back. A real answer is far
-/// shorter. The cap stops a forged request from sending a huge text to the model.
-pub(crate) const MAX_ANSWER_CHARS: usize = 4_000;
-
-/// Who wrote a message.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) enum Role {
-    Visitor,
-    Assistant,
-}
-
-/// One message of the conversation.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct Turn {
-    pub(crate) role: Role,
-    pub(crate) text: String,
-}
-
-/// Answers the last question of `turns` about Daniel's work, as a stream of
-/// text pieces.
-///
-/// `turns` is the conversation so far, oldest first, and ends with the new
-/// question. `locale` is the language of the page. The model answers in the
-/// language of the question.
-///
-/// These cases get a normal answer in `locale` instead of an error, so the
-/// panel shows them like any answer: the question is too long, no API key is
-/// set, a limit is reached, the store that counts the questions does not
-/// answer, the question is not about Daniel, or the model fails before its
-/// first word.
-///
-/// # Errors
-///
-/// Returns an error when the request does not reach the server, cannot be
-/// read, or holds a conversation that the panel would never send.
-// A fixed address, `/api/ask`, instead of the default with a hash at the end.
-// It stays the same from build to build, so a script can call it.
-#[server(endpoint = "ask", input = Json, output = StreamingText)]
-pub(crate) async fn ask(turns: Vec<Turn>, locale: Locale) -> Result<TextStream, ServerFnError> {
+/// Answers the last question of `turns`, as a stream of text pieces. This is
+/// the body of the endpoint `ask`, which describes the cases and the errors.
+pub(crate) async fn answer(turns: Vec<Turn>, locale: Locale) -> Result<TextStream, ServerFnError> {
     use futures::StreamExt;
 
     use crate::i18n::td_string;
@@ -103,7 +56,6 @@ pub(crate) async fn ask(turns: Vec<Turn>, locale: Locale) -> Result<TextStream, 
 }
 
 /// An answer that is one fixed text.
-#[cfg(feature = "ssr")]
 fn fixed(text: &'static str) -> TextStream {
     TextStream::new(futures::stream::once(async move { Ok(text.to_owned()) }))
 }
@@ -114,7 +66,6 @@ fn fixed(text: &'static str) -> TextStream {
 /// `CLIENT_IP_HEADER` names the header where the proxy writes the visitor's
 /// address. The last value of the header counts: a proxy appends to a list
 /// such as `X-Forwarded-For`, and a visitor can forge the values before it.
-#[cfg(feature = "ssr")]
 async fn client_ip(state: &AskState) -> Result<std::net::IpAddr, ServerFnError> {
     use std::net::SocketAddr;
 
@@ -137,7 +88,6 @@ async fn client_ip(state: &AskState) -> Result<std::net::IpAddr, ServerFnError> 
 }
 
 /// Why the server refuses a conversation.
-#[cfg(feature = "ssr")]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum TurnsError {
     /// There is no message.
@@ -152,7 +102,6 @@ enum TurnsError {
     HistoryTooLong,
 }
 
-#[cfg(feature = "ssr")]
 impl std::fmt::Display for TurnsError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let reason = match self {
@@ -166,11 +115,9 @@ impl std::fmt::Display for TurnsError {
     }
 }
 
-#[cfg(feature = "ssr")]
 impl std::error::Error for TurnsError {}
 
 /// Checks that a conversation has the shape the panel sends.
-#[cfg(feature = "ssr")]
 fn check_turns(turns: &[Turn]) -> Result<(), TurnsError> {
     let Some((question, history)) = turns.split_last() else {
         return Err(TurnsError::Empty);
@@ -197,7 +144,7 @@ fn check_turns(turns: &[Turn]) -> Result<(), TurnsError> {
     Ok(())
 }
 
-#[cfg(all(test, feature = "ssr"))]
+#[cfg(test)]
 mod tests {
     use super::*;
 

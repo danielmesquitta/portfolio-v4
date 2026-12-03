@@ -4,7 +4,7 @@
 //! the order of trust. `LinkedIn` comes from `knowledge/linkedin.pdf` and the
 //! resume from `knowledge/resume.pdf`. Both files are built into the binary,
 //! so a new file needs a new build. The website is the English text in
-//! `locales/en.json` and the facts in `src/data.rs`.
+//! `locales/en.json` and the facts in `src/logic/data.rs`.
 //!
 //! The prompt is the same for every visitor, so `OpenAI` caches it and charges
 //! much less for it from the second question on.
@@ -16,25 +16,25 @@ use std::sync::Arc;
 use leptos::logging::{log, warn};
 use serde_json::{Map, Value};
 
-use crate::data::{
+use crate::i18n::{Locale, td_string};
+use crate::logic::data::{
     COURSES, Course, EMAIL, FLOWLAB_STACK, GITHUB_URL, LINKEDIN_POSTS_URL, LINKEDIN_URL,
     MOSS_STACK, POSTS, Post, REDDIT_STACK, RESUME_URL, SITE_URL, STACK, SWORD_STACK, Tag,
 };
-use crate::i18n::{Locale, td_string};
-use crate::today::Today;
+use crate::logic::today::Today;
 
 /// The word the model answers, alone, for a question that is not about Daniel.
 /// The server replaces it with a fixed sentence (see `openai::MarkerFilter`).
 pub(crate) const OFF_TOPIC_MARKER: &str = "OFF_TOPIC";
 
 /// The English text of the page.
-const SITE_COPY: &str = include_str!("../../locales/en.json");
+const SITE_COPY: &str = include_str!("../../../locales/en.json");
 
 /// The `LinkedIn` profile, saved from the profile page with More → Save to PDF.
-const LINKEDIN_PDF: &[u8] = include_bytes!("../../knowledge/linkedin.pdf");
+const LINKEDIN_PDF: &[u8] = include_bytes!("../../../knowledge/linkedin.pdf");
 
 /// The resume. Daniel replaces this file by hand when the resume changes.
-const RESUME_PDF: &[u8] = include_bytes!("../../knowledge/resume.pdf");
+const RESUME_PDF: &[u8] = include_bytes!("../../../knowledge/resume.pdf");
 
 /// The top-level keys of `locales/en.json` that hold page content. The other
 /// keys are labels of the interface, such as the menu, and tell nothing about
@@ -268,7 +268,7 @@ fn site_copy() -> String {
     serde_json::to_string_pretty(&content).expect("a JSON object of text always serializes")
 }
 
-/// The facts of `src/data.rs` as text: links, technologies, courses, and posts.
+/// The facts of `src/logic/data.rs` as text: links, technologies, courses, and posts.
 fn site_facts() -> String {
     let mut lines = vec![
         format!("Website: {SITE_URL}"),

@@ -19,22 +19,8 @@ pub mod app;
 )]
 mod translations;
 use translations::i18n;
-// `#[server]` turns `ask` into a trait impl. In the browser build that impl
-// has an `async` function without `.await`, and `#[server]` does not pass
-// attributes on to it, so the lint is off for the module.
-#[cfg_attr(
-    feature = "hydrate",
-    expect(
-        clippy::unused_async_trait_impl,
-        reason = "#[server] generates this impl"
-    )
-)]
-mod ask;
-#[cfg(feature = "ssr")]
-pub use ask::{AskConfigError, AskState};
 mod components;
-mod data;
-mod locale;
+mod logic;
 // Leptos' #[component] derives a props builder whose methods are `pub`, so each
 // crate-private component trips `unreachable_pub` at a place no attribute can
 // reach. The lint is off for the modules that hold components, and only there.
@@ -48,13 +34,15 @@ mod overlays;
     reason = "the #[component] props builder has pub methods"
 )]
 mod pages;
-mod platform;
 #[expect(
     unreachable_pub,
     reason = "the #[component] props builder has pub methods"
 )]
 mod sections;
-mod today;
+#[cfg(feature = "ssr")]
+mod server;
+#[cfg(feature = "ssr")]
+pub use server::ask::{AskConfigError, AskState};
 
 /// Makes the server-rendered page interactive. The browser calls this once the
 /// WebAssembly file has loaded.

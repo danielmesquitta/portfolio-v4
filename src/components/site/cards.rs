@@ -7,8 +7,8 @@ use super::icon::{Icon, IconName};
 use super::reveal::reveal;
 use crate::components::ui::badge::{Badge, BadgeSize, BadgeVariant};
 use crate::components::ui::card::Card;
-use crate::data::Company;
 use crate::i18n::{t, t_string, use_i18n};
+use crate::logic::data::Company;
 
 /// A row of outlined technology tags. Renders nothing for an empty list.
 #[component]

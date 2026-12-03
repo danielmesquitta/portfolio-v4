@@ -1,8 +1,6 @@
 //! Writing: the most liked LinkedIn posts in a carousel, and a search field
 //! that opens LinkedIn's search for the rest.
 
-use std::fmt::Write as _;
-
 use leptos::ev;
 use leptos::html;
 use leptos::prelude::*;
@@ -16,79 +14,14 @@ use crate::components::site::cards::PostCard;
 use crate::components::site::icon::{Icon, IconName};
 use crate::components::site::layout::Section;
 use crate::components::site::reveal::reveal;
-use crate::data::{LINKEDIN_MEMBER_ID, LINKEDIN_POSTS_URL, LINKEDIN_SEARCH_URL, POSTS};
 use crate::i18n::{t, t_string, use_i18n};
-use crate::locale::{MonthStyle, group_digits, month_year};
-
-/// Card width plus gap, in pixels: 410 + 24 on desktop, 280 + 16 on a phone.
-const STEP_DESKTOP: f64 = 434.0;
-const STEP_PHONE: f64 = 296.0;
-
-/// Which cards are in view: `first` and `last` count from 1.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Visible {
-    pub(crate) first: usize,
-    pub(crate) last: usize,
-}
-
-/// Works out which cards are in view from the scroll offset, the visible
-/// width of the track, and the width of one card plus its gap.
-pub(crate) fn visible_cards(offset: f64, width: f64, step: f64, total: usize) -> Visible {
-    let to_count = |value: f64| -> usize {
-        // The values are small, positive, and already rounded.
-        #[expect(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            clippy::as_conversions,
-            reason = "a rounded, non-negative card count far below usize::MAX"
-        )]
-        let count = value.max(0.0) as usize;
-        count
-    };
-    let first = to_count((offset / step).round()) + 1;
-    // A card counts as in view when at least a quarter of it shows.
-    let in_view = to_count(((width + step * 0.75) / step).floor()).max(1);
-    let first = first.min(total);
-    Visible {
-        first,
-        last: (first + in_view - 1).min(total),
-    }
-}
-
-/// The `origin` value LinkedIn puts in the address of a filtered search.
-const SEARCH_ORIGIN: &str = "FACETED_SEARCH";
+use crate::logic::data::{LINKEDIN_POSTS_URL, LINKEDIN_SEARCH_URL, POSTS};
+use crate::logic::locale::{MonthStyle, group_digits, month_year};
+use crate::logic::writing::carousel::{STEP_DESKTOP, STEP_PHONE, Visible, visible_cards};
+use crate::logic::writing::search::{SEARCH_ORIGIN, from_member, linkedin_search_url};
 
 /// The id of the hint line, which the search field names as its description.
 const HINT_ID: &str = "post-search-hint";
-
-/// The `fromMember` value: a JSON list with Daniel's member id.
-fn from_member() -> String {
-    format!(r#"["{LINKEDIN_MEMBER_ID}"]"#)
-}
-
-/// Writes every byte as `%XX`, except letters, digits, and `-`, `_`, `.`,
-/// `~`. A space becomes `%20`, the form LinkedIn writes itself.
-fn percent_encode(text: &str) -> String {
-    let mut encoded = String::with_capacity(text.len());
-    for byte in text.bytes() {
-        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~') {
-            encoded.push(char::from(byte));
-        } else {
-            // Writing to a `String` cannot fail.
-            let _ = write!(encoded, "%{byte:02X}");
-        }
-    }
-    encoded
-}
-
-/// The LinkedIn address that lists Daniel's posts about `query`.
-pub(crate) fn linkedin_search_url(query: &str) -> String {
-    format!(
-        "{LINKEDIN_SEARCH_URL}?keywords={}&origin={SEARCH_ORIGIN}&fromMember={}",
-        percent_encode(query.trim()),
-        percent_encode(&from_member()),
-    )
-}
 
 /// The search bar: a field and a round button in one pill, with a hint line
 /// under it that says to search by keyword. A search opens LinkedIn's results
@@ -390,68 +323,5 @@ pub(crate) fn Writing() -> impl IntoView {
             </div>
             <PostCarousel />
         </Section>
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_search_opens_linkedin_with_only_daniels_posts() {
-        assert_eq!(
-            linkedin_search_url("rate limiting"),
-            "https://www.linkedin.com/search/results/content/?keywords=rate%20limiting&origin=FACETED_SEARCH&fromMember=%5B%22ACoAAC8LPFIBVgunf77t7edV6htZvpGL11bjvE8%22%5D"
-        );
-    }
-
-    #[test]
-    fn a_search_drops_the_spaces_around_the_words() {
-        assert_eq!(
-            linkedin_search_url("  go  "),
-            linkedin_search_url("go"),
-            "spaces around the words changed the address"
-        );
-    }
-
-    #[test]
-    fn a_search_encodes_symbols_and_accents() {
-        // `&`, `+`, and `#` would otherwise end or change the `keywords` value.
-        assert_eq!(percent_encode("a&b+c#d"), "a%26b%2Bc%23d");
-        assert_eq!(percent_encode("migração"), "migra%C3%A7%C3%A3o");
-        assert_eq!(percent_encode("go-1.22_x~"), "go-1.22_x~");
-    }
-
-    #[test]
-    fn desktop_shows_three_cards_at_the_start() {
-        // 1280 px of track at 434 px per card: three cards in view.
-        assert_eq!(
-            visible_cards(0.0, 1280.0, STEP_DESKTOP, 6),
-            Visible { first: 1, last: 3 }
-        );
-    }
-
-    #[test]
-    fn phone_shows_one_card() {
-        assert_eq!(
-            visible_cards(0.0, 350.0, STEP_PHONE, 6),
-            Visible { first: 1, last: 1 }
-        );
-        assert_eq!(
-            visible_cards(STEP_PHONE * 2.0, 350.0, STEP_PHONE, 6),
-            Visible { first: 3, last: 3 }
-        );
-    }
-
-    #[test]
-    fn the_last_card_never_passes_the_total() {
-        assert_eq!(
-            visible_cards(STEP_DESKTOP * 3.0, 1280.0, STEP_DESKTOP, 6),
-            Visible { first: 4, last: 6 }
-        );
-        assert_eq!(
-            visible_cards(10_000.0, 1280.0, STEP_DESKTOP, 6),
-            Visible { first: 6, last: 6 }
-        );
     }
 }

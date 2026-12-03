@@ -4,10 +4,10 @@ use leptos::prelude::*;
 
 use crate::components::site::button::{ButtonSize, ButtonVariant, button_class};
 use crate::components::site::layout::{Lines, Section};
-use crate::data::{GITHUB_URL, LINKEDIN_URL, RESUME_URL};
 use crate::i18n::{t, t_string, use_i18n};
-use crate::locale::section_href;
-use crate::today::Today;
+use crate::logic::data::{GITHUB_URL, LINKEDIN_URL, RESUME_URL};
+use crate::logic::locale::section_href;
+use crate::logic::today::Today;
 
 /// Requests per second per core, before and after the rewrite.
 const PYTHON_RPS: u32 = 11;
