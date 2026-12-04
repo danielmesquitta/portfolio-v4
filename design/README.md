@@ -11,10 +11,20 @@ site without Penpot running.
 
 | Penpot page    | What it holds                                                     |
 | -------------- | ----------------------------------------------------------------- |
-| `Foundations`  | Colors, type, spacing, radius, and the 1440 and 390 grids.        |
-| `Components`   | The component sheets: base (Rust/UI) and site components.         |
+| `Foundations`  | Colors, the font pairing, type, spacing, radius, and the 1440 and 390 grids. |
+| `Components`   | The component sheets (base Rust/UI, site, and phone) and `Work media`. |
 | `Desktop 1440` | The `Home` board, the overlays, the 404 page, and `Motion notes`. |
 | `Phone 390`    | The same at 390 wide, plus Portuguese and Spanish check boards.   |
+
+The file shows the site in English at 1440×900 and 390×844, with every animation finished.
+It was last compared with the site at commit `601e03b`.
+
+A check board shows one phone section in Portuguese or in Spanish, to prove that the longer
+text fits. There are eight: `Hero`, `What I believe`, `Writing`, and `Contact`, each as
+`<section> (Portuguese check)` and `<section> (Spanish check)`.
+
+The file holds only parts that the site uses. Its 20 icons are the 20 icons in
+`src/components/site/icon.rs`.
 
 ## Tokens in the code
 
@@ -61,6 +71,31 @@ Every tap target on a phone is at least 44 px tall. A small text link gets there
 | 404 page               | `src/pages.rs` (`NotFoundPage`)        | `button_class`                               |
 
 The icons are Lucide icons, inlined in `src/components/site/icon.rs`.
+
+`SearchBar` is a component with three states on the site component sheet: `Empty` (the
+`Search button` at half opacity), `Filled`, and `Focus`. It holds the `Field` and the `Hint`
+line below it. It is 360 px wide on desktop and 350 px on a phone.
+
+## Where Penpot differs from the browser
+
+Penpot cannot do some things that CSS does. In these places the file holds the value that the
+browser shows, not the value in the code:
+
+- **Stat numbers** are 115 px on `Desktop 1440`. The `stat` token stays 120 px, and CSS limits
+  the number to 38% of its column width (`type-stat` in `style/tailwind.css`).
+- **Borders.** A CSS border adds to the size of an element, and a Penpot inner stroke does
+  not. So `Badge`, `Kbd`, and the outline `Button` have 1 px more padding than the code.
+- **Gaps in some badge rows** are 7 px, not 8 px. Penpot rounds the width of a text up to a
+  whole pixel, and with 8 px these rows break one badge too early.
+- **Fixed heights.** Education rows, the phone stats, the phone bento tiles, and the terminal
+  lines have the height that the browser measured, for the same rounding reason.
+- **Line breaks.** A large headline is split into one text per line, or per pair of lines on
+  a phone, at the places where the browser wraps it. Two phone texts hold a manual line break
+  for the same reason: the Sword Health approach text, and the Writing intro in Spanish.
+- **Shortcut hint.** The file shows ⌘K. The site shows Ctrl K outside Apple devices.
+- **Ask AI.** The board shows a sample conversation.
+
+After these, positions agree with the browser within about 2 px.
 
 ## Work images
 
@@ -157,7 +192,7 @@ not animate. Without JavaScript the attribute is never set, so nothing hides.
 | The image panel of a work card is one link to the company; under the pointer its arrow button turns blue and the image grows to 102 % | `WorkCard` in `cards.rs`, links in `src/logic/data.rs` |
 | Copy button in Contact shows "Email address copied" for 2 s | `EmailAddress` in `contact.rs` |
 | The search bar in Writing opens LinkedIn's search for Daniel's posts in a new tab. A hint line under it says to search by keyword | `PostSearch` in `writing.rs`, `linkedin_search_url` in `src/logic/writing/search.rs`, address in `src/logic/data.rs` |
-| The round Send and Search buttons are disabled while their field is empty (`Round button` in Penpot) | `ROUND_SUBMIT` in `button.rs`, `Composer` in `ask_ai.rs`, `PostSearch` in `writing.rs` |
+| The round Send and Search buttons are disabled while their field is empty (`Send button` and `Search button` in Penpot, at half opacity) | `ROUND_SUBMIT` in `button.rs`, `Composer` in `ask_ai.rs`, `PostSearch` in `writing.rs` |
 | Ask AI: messages rise in, thinking dots pulse | `.msg-in` and `.dots` in CSS                       |
 | Terminal: new lines fade in            | `.line-in` in CSS                                         |
 | Terminal: the title bar drags the window | `Drag` in `src/logic/terminal/window.rs`, `TitleBar` in `src/overlays/terminal.rs`, `offset` on `Modal` |
