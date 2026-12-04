@@ -6,3 +6,10 @@
 /worker/build/
 /worker/.wrangler/
 /worker/.dev.vars
+# Terraform: the values that infra/tf.sh reads on this machine, the providers
+# that `terraform init` downloads, and any copy of the state. The state holds
+# secrets and lives in a private bucket.
+/infra/.env
+/infra/*/.terraform/
+*.tfstate
+*.tfstate.*

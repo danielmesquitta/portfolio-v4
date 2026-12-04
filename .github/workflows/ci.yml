@@ -4,8 +4,9 @@
 # need no secret.
 #
 # A fifth job deploys the site to Cloudflare when the four checks pass on main.
-# It is off until the repository variable CLOUDFLARE_DEPLOY is "true" (see
-# "Hosting" in the README).
+# It is off until the repository variable CLOUDFLARE_DEPLOY is "true".
+# Terraform writes that variable and the secrets of the job (infra/account/,
+# and "Hosting" in the README).
 
 name: CI
 
@@ -37,6 +38,9 @@ env:
   CARGO_TERM_COLOR: always
   # The Node that runs wrangler, Cloudflare's tool (see WRANGLER in the Makefile).
   NODE_VERSION: "26"
+  # The Terraform that checks infra/ and deploys. Keep it inside the range of
+  # `required_version` in infra/account/main.tf and infra/site/main.tf.
+  TERRAFORM_VERSION: "1.17.3"
 
 # In every job:
 # - `rustup toolchain install` reads rust-toolchain.toml: the channel, the
@@ -70,6 +74,17 @@ jobs:
 
       - name: Run clippy
         run: make lint
+
+      # The wrapper of the action changes the output and the exit code of
+      # terraform, and nothing here needs it.
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      # Needs no secret: it never reads the state.
+      - name: Check the Terraform files
+        run: make infra-check
 
   test:
     name: Tests
@@ -207,7 +222,8 @@ jobs:
 
   # Publishes the site: the files of target/site and the Ask AI Worker. It
   # builds everything again, because the build needs settings that the checks
-  # must not see, and a job starts on a new machine.
+  # must not see, and a job starts on a new machine. Terraform does the upload
+  # (infra/site/).
   deploy:
     name: Deploy to Cloudflare
     needs: [lint, test, coverage, e2e]
@@ -251,14 +267,27 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
       # `make deploy` builds the release site, writes the pages, and runs
-      # `wrangler deploy`. The build puts GA_MEASUREMENT_ID into the pages;
-      # without it they load no analytics. wrangler reads the two CLOUDFLARE_*
-      # values. The secrets of the Worker itself (OPENAI_API_KEY and
-      # ASK_LIMIT_SECRET) live in Cloudflare, not here.
+      # `terraform apply` in infra/site. The build puts GA_MEASUREMENT_ID into
+      # the pages; without it they load no analytics.
+      # - The two CLOUDFLARE_* values let Terraform publish the Worker.
+      # - The two AWS_* values open the bucket that holds the Terraform state.
+      #   They are the same token in the form that the bucket takes.
+      # - Nobody can answer a question here, so Terraform must not ask.
+      # The secrets of the Worker itself (OPENAI_API_KEY and ASK_LIMIT_SECRET)
+      # are not here: Terraform reads them from its state.
       - name: Build and deploy
         run: make deploy
         env:
           GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.TF_STATE_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.TF_STATE_SECRET_ACCESS_KEY }}
+          TF_APPLY_FLAGS: -auto-approve
+          TF_IN_AUTOMATION: "true"

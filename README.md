@@ -47,6 +47,7 @@ worker/    the one Cloudflare Worker          crate site-worker
 e2e/       browser tests                      crate e2e
 lib/       code that the other crates use
   ask/     every Ask AI rule, no network      crate ask
+infra/     the setup on Cloudflare and GitHub (Terraform)
 design/    notes on the Penpot file
 ```
 
@@ -56,9 +57,10 @@ build profiles), the `Makefile`, and the settings of the Rust tools.
 | Folder | What it is |
 | ------ | ---------- |
 | `site/` | The Leptos app. It compiles twice: to WebAssembly for the browser, and to a binary. The binary is the dev server of `make dev`, and with `export` it writes the pages as HTML files (`site/src/server/export.rs`). It never runs on a host. |
-| `worker/` | The Cloudflare Worker, with its settings in `worker/wrangler.toml`. `worker/src/lib.rs` sends each address under `/api` to its endpoint, and each endpoint has a folder: `worker/src/ask_ai/` answers `POST /api/ask`. A new endpoint is a new folder next to it. |
+| `worker/` | The Cloudflare Worker, with its settings in `worker/wrangler.jsonc`. `worker/src/lib.rs` sends each address under `/api` to its endpoint, and each endpoint has a folder: `worker/src/ask_ai/` answers `POST /api/ask`. A new endpoint is a new folder next to it. |
 | `lib/ask/` | The Ask AI rules that need no network: the checks of a conversation, the limits, the request to OpenAI, the reader of its answer, and the prompt with its two PDFs. Plain `cargo test` runs its tests. The site and the Worker both use it. |
 | `e2e/` | The browser tests, and the script that serves the site for them. |
+| `infra/` | The Terraform files. `infra/site/` publishes the Worker, its files, and its secrets on each deploy. `infra/account/` is the setup that a deploy needs. See "Hosting". |
 
 `site/` holds five folders: `site/src/` (the code), `site/style/` (the CSS), `site/public/`
 (files that the build copies as they are), `site/locales/` (the text in three languages), and
@@ -92,9 +94,11 @@ make ask-eval    # asks the real Ask AI model about 30 test questions (see "Ask 
 ```
 
 `make check` and `make coverage` need only Rust. The targets that run `wrangler` need Node:
-`worker-dev`, `preview`, `e2e`, `e2e-release`, and `deploy`. `make dev` uses Node when the
-machine has it. `npx` downloads the exact version
-that the `Makefile` names, so the project has no `package.json`.
+`worker-dev`, `preview`, `e2e`, `e2e-release`, `bundle`, and `deploy`. `make dev` uses Node
+when the machine has it. `npx` downloads the exact version
+that the `Makefile` names, so the project has no `package.json`. Three targets need
+[Terraform](https://developer.hashicorp.com/terraform/install): `deploy`, `infra-plan`, and
+`infra-apply`. A fourth, `make infra-check`, checks the Terraform files.
 
 The browser tests (`e2e/tests/site.rs`) use
 [playwright-rs](https://github.com/padamson/playwright-rust), which downloads its own Playwright
@@ -159,7 +163,8 @@ drawn. A browser without JavaScript stays on the English page and uses the langu
 | What the Ask AI chat knows from the website | `site/src/server/prompt.rs`               |
 | The Ask AI limits, and the request to the model | `lib/ask/src/limit.rs`, `lib/ask/src/openai.rs` |
 | A new address under `/api`        | a new folder in `worker/src/`, and a new arm in `worker/src/lib.rs` |
-| The settings of the Worker on Cloudflare | `worker/wrangler.toml`                            |
+| The settings of the Worker, on your machine and on Cloudflare | `worker/wrangler.jsonc`      |
+| The setup on Cloudflare and GitHub | `infra/`                                                |
 
 English is the source language: a key must exist in `en.json` first, and the code refers to
 keys by name, so a wrong key does not compile. `site/tests/locales.rs` fails when Portuguese or
@@ -182,14 +187,14 @@ The Ask AI Worker reads these:
 | Name                | Effect                                                          |
 | ------------------- | --------------------------------------------------------------- |
 | `OPENAI_API_KEY`    | Secret. The key for the Ask AI chat. Unset, the chat answers that it is not connected. |
-| `ASK_LIMIT_SECRET`  | Secret. The key of the hash that hides visitor addresses in the store that counts the questions. Without it the chat says that it is not available. Create one with `openssl rand -hex 32`. |
+| `ASK_LIMIT_SECRET`  | Secret. The key of the hash that hides visitor addresses in the store that counts the questions. Without it the chat says that it is not available. Create one with `openssl rand -hex 32`. Terraform creates the one of the deployed Worker. |
 | `OPENAI_MODEL`      | The model that answers. Default: `gpt-6-luna`.                  |
 | `OPENAI_REASONING_EFFORT` | `low`, `medium`, or `high`. Default: `low`.               |
 | `OPENAI_BASE_URL`   | Another server that speaks the OpenAI API. `make e2e` sets it to a local stand-in. |
 
 On your machine, put them in `worker/.dev.vars` (copy `worker/.dev.vars.example`). Git ignores
-that file. On Cloudflare, the two secrets are Worker secrets (see "Hosting"), and the others
-are in `[vars]` of `worker/wrangler.toml`.
+that file. On Cloudflare, Terraform sets the two secrets (see "Hosting"), and the others
+are in `vars` of `worker/wrangler.jsonc`.
 
 ## Ask AI
 
@@ -289,26 +294,73 @@ page, and compare.
 ## Hosting
 
 The site runs on Cloudflare Workers with static assets: the files of `target/site`, and the
-Worker for `/api/ask`. `worker/wrangler.toml` holds the settings. Cloudflare's free plan
-serves the files without a request limit; see "Ask AI" for the limits of the Worker.
+Worker for `/api/ask`. Cloudflare's free plan serves the files without a request limit; see
+"Ask AI" for the limits of the Worker.
 
-**Set it up once.**
+[Terraform](https://developer.hashicorp.com/terraform) sets everything up and publishes the
+site. Its files are in `infra/`, in two folders:
 
-1. Create a Cloudflare account. In the dashboard, create an API token with the template
-   "Edit Cloudflare Workers", and copy the account id.
-2. In the GitHub repository, open **Settings** → **Secrets and variables** → **Actions**. Add
-   the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Add the variable
-   `GA_MEASUREMENT_ID` if you use Google Analytics.
-3. Deploy once from your machine, so the Worker exists: `npx wrangler login`, then
-   `make deploy`. It prints the address of the site, which ends in `workers.dev`.
-4. Give the Worker its two secrets. In `worker/`, run `npx wrangler secret put OPENAI_API_KEY`
-   and `npx wrangler secret put ASK_LIMIT_SECRET`. Each command asks for the value.
-5. Add the variable `CLOUDFLARE_DEPLOY` with the value `true` in the same GitHub page. This
-   turns on the deploy job.
+| Folder | What it holds | Who applies it |
+| ------ | ------------- | -------------- |
+| `infra/account/` | The token that CI deploys with, the GitHub secrets and variables that CI reads, the secret `ASK_LIMIT_SECRET`, and the bucket of the Terraform state. | You, with `make infra-apply`, after a change in that folder. |
+| `infra/site/` | The Worker, one version of it (code, files, settings, and the two secrets), and the deployment that makes the version live. | `make deploy`, on your machine and in CI. |
 
-**After that, GitHub deploys.** The deploy job of `.github/workflows/ci.yml` runs
-`make deploy` when the four checks pass on `main`, on the 1st day of each month, and when
-you start a run by hand. The monthly run keeps the dates on the pages correct.
+CI only ever applies `infra/site/`. So its token can publish the Worker and open the state
+bucket, and it cannot create tokens or write GitHub secrets.
+
+**One file holds the settings of the Worker**: `worker/wrangler.jsonc`. wrangler reads it for
+`make dev`, `make preview`, and the browser tests, and `infra/site/main.tf` reads the same
+values for production. Terraform reads plain JSON only, so it removes the comment lines
+first: keep each comment in that file on a line of its own.
+
+**The state.** Terraform records what it created in a state file. The state holds secrets in
+plain text (the OpenAI key, the token of CI, and `ASK_LIMIT_SECRET`), so it lives in a
+private R2 bucket (Cloudflare's object storage), `portfolio-v4-tfstate`, and never in git.
+
+**How a deploy works.** `make deploy` runs three steps:
+
+1. `make build` writes the release site to `target/site`.
+2. `make bundle` writes what Cloudflare gets to `target/deploy`: the code of the Worker, as
+   `wrangler deploy --dry-run` bundles it, and the files of the site without the `.br` and
+   `.gz` copies.
+3. `infra/tf.sh site apply` uploads a new version and makes it live. When nothing changed,
+   Terraform does nothing.
+
+The deploy job of `.github/workflows/ci.yml` runs `make deploy` when the four checks pass on
+`main`, on the 1st day of each month, and when you start a run by hand. The monthly run
+keeps the dates on the pages correct.
+
+**Set it up once.** You need Terraform, Node, and the GitHub CLI with a login
+(`gh auth login`).
+
+1. In the Cloudflare dashboard, turn on R2. It asks for a payment method. The state is a few
+   kilobytes, and the first 10 GB are free.
+2. Create an API token for the setup: **My Profile** → **API Tokens** → **Create Custom
+   Token**, with the account permissions "Workers Scripts: Edit", "Workers R2 Storage: Edit",
+   and "Account API Tokens: Edit".
+3. Copy `infra/.env.example` to `infra/.env` and fill in the values. Git ignores that file.
+4. Create the state bucket. Terraform cannot create the bucket that holds its own state, so
+   this one command is by hand. `make infra-apply` then takes the bucket over.
+
+   ```sh
+   cd worker && npx wrangler r2 bucket create portfolio-v4-tfstate
+   ```
+
+5. Run `make infra-apply`, and then `make deploy`. Terraform shows each change and asks
+   before it makes it. The site then answers at `portfolio-v4.<your subdomain>.workers.dev`.
+
+Only on a new Cloudflare account, the first `make deploy` needs one more step. The Worker
+counts the Ask AI questions in a Durable Object, and Cloudflare creates the class of that
+object with a "migration". A version cannot bind the class and create it in one step. So for
+the first deploy only:
+
+1. In `infra/site/main.tf`, remove the `durable_object_namespace` binding and add
+   `migrations = { new_tag = "v1", new_sqlite_classes = ["AskLimiter"] }` to the version.
+   Run `make deploy`.
+2. Undo that change and run `make deploy` again.
+
+On this account the class exists already. A later change to the classes needs the same two
+steps, with a new tag.
 
 **Check a deploy.** With the `workers.dev` address in place of `<site>`:
 
@@ -326,16 +378,12 @@ plan. The page of the Worker in the Cloudflare dashboard shows the same number u
 **Move the domain (not done yet).** `danielmesquitta.com` still points to the old site. To
 move it:
 
-1. Add the domain to Cloudflare and copy its DNS records there.
+1. Add the domain to Cloudflare and copy its DNS records there, in `infra/account/`
+   (`cloudflare_zone` and `cloudflare_dns_record`). The setup token then also needs the zone
+   permissions "Zone: Edit" and "DNS: Edit".
 2. At the registrar, change the name servers to the two that Cloudflare names.
-3. Add the domain to `worker/wrangler.toml` and deploy:
-
-   ```toml
-   [[routes]]
-   pattern = "danielmesquitta.com"
-   custom_domain = true
-   ```
-
+3. Connect the domain to the Worker in `infra/site/main.tf`
+   (`cloudflare_workers_custom_domain`), and deploy.
 4. When the new site answers at the domain, remove the old one.
 
 ## Not done yet
