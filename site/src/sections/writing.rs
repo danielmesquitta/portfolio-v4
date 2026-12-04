@@ -288,10 +288,14 @@ fn PostCarousel() -> impl IntoView {
             // the first card up with the content column. `relative` makes the
             // track the containing block of the cards' screen-reader labels
             // (`sr-only` is absolutely positioned), so it clips them too.
+            // `overflow-y-hidden`: a card's height has a fraction of a pixel,
+            // so without it the track can scroll 1 px up and down. A phone
+            // then sends a vertical swipe on a card to the track, and the page
+            // does not scroll.
             <ul
                 node_ref=track
                 use:reveal
-                class="relative -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 [scrollbar-width:none] lg:-mx-20 lg:scroll-px-20 lg:gap-6 lg:px-20"
+                class="relative -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto overflow-y-hidden px-5 [scrollbar-width:none] lg:-mx-20 lg:scroll-px-20 lg:gap-6 lg:px-20"
             >
                 {cards}
             </ul>

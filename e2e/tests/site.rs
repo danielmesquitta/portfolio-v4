@@ -976,6 +976,31 @@ async fn the_carousel_moves_one_card_at_a_time(#[case] device: Device) -> Result
     session.close().await
 }
 
+/// The post cards scroll only sideways. If the track could scroll up and down,
+/// even by 1 px, a phone would send a vertical swipe on a card to the track,
+/// and the page would not scroll. The test reads the style and not the scroll
+/// height, because the extra pixel depends on the screen width.
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn the_post_cards_never_scroll_up_and_down(#[case] device: Device) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    session.open("/").await?;
+    let overflow: String = page
+        .evaluate(
+            "() => getComputedStyle(document.querySelector('#writing ul')).overflowY",
+            None::<&()>,
+        )
+        .await?;
+    assert!(
+        matches!(overflow.as_str(), "hidden" | "clip"),
+        "the post track has overflow-y: {overflow}"
+    );
+    session.close().await
+}
+
 /// The search bar under the cards opens LinkedIn's search, with a filter that
 /// keeps only Daniel's posts.
 #[rstest]
