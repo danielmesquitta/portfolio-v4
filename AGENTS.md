@@ -1,6 +1,65 @@
 # Agent instructions
 
+## Design and frontend
 - Before you change the design or the frontend of this site, load and follow the
   `penpot-design` skill. This covers the code under `site/`, the `design/` folder, and the
   Penpot file. Do this even for a small change, and even when the request does not mention
   Penpot. The skill says when a change may skip Penpot.
+
+## Repo layout and where code belongs
+- Four workspace crates: `site/` (`portfolio-v4`), `worker/` (`site-worker` for `/api/*`),
+  `lib/ask/` (`ask`, pure Ask AI logic with no network), and `e2e/` (Playwright tests).
+- The site is exported to static HTML for Cloudflare (`site/src/server/export.rs`). Pages
+  cannot depend on per-request HTTP state; browser-only boot logic lives in `BOOT_SCRIPT`
+  (`site/src/app.rs`).
+- Put testable logic for a view in `site/src/logic/<view>/` with unit tests, and build-time
+  or dev-server-only code in `site/src/server/` (behind the `ssr` feature). `make coverage`
+  enforces 80% line coverage across `site/src/logic/`, `site/src/server/`, and `lib/ask/src/`,
+  and excludes view files (`sections/`, `overlays/`, `components/`) and `worker/`.
+
+## Build and test commands
+- Use `Makefile` targets instead of raw `cargo` or `cargo leptos` commands (`make help`
+  lists all targets):
+  - Plain `cargo test` and `cargo clippy` check only `site/` (`default-members = ["site"]`)
+    and miss the `ssr` + `hydrate` (`wasm32-unknown-unknown`) split and the other 3 crates.
+  - Plain `cargo leptos watch` or `build` omits `--split`, producing a page that never
+    becomes interactive. Always use `make dev`, `make serve`, `make build`, or `make preview`.
+- Never run `make deploy` unless explicitly asked.
+- Never run `make ask-eval` unless explicitly asked: it calls the real OpenAI API and costs
+  money.
+
+## Rust and lint rules
+- Load `rust-best-practices` when writing or changing Rust code, and `rust-review` when
+  reviewing it.
+- CI runs clippy with `-D warnings` and strict workspace rules (`Cargo.toml`, `clippy.toml`):
+  - No `bool` function parameters (`max-fn-params-bools = 0`); use an enum or separate methods.
+  - No `.unwrap()` outside tests; return errors or use `.expect("why this cannot fail")`.
+  - Use `#[expect(..., reason = "...")]` instead of `#[allow(...)]`.
+  - No `as` casts (`From`/`TryFrom` instead), no wildcard imports, and no `dbg!`/`todo!`.
+  - Document public items, errors, and panics, and derive `Debug` on public types.
+
+## Content, assets, and Worker invariants
+- **Translations (`site/locales/{en,pt,es}.json`):** `en.json` is the source language. Update
+  all three files together; `site/tests/locales.rs` fails on missing/extra keys, `TODO`, or
+  mismatched `{{ ... }}` placeholders.
+- **Work images (`site/public/images/`):** Every work card image needs `-760.webp` and
+  `-1140.webp` copies next to the 1520 px file (`site/src/logic/cards/srcset.rs` tests this).
+- **Rust/UI components:** Add components with `make add NAME="..."`. It can overwrite custom
+  edits in `site/src/components/ui/{button,badge,kbd}.rs` (see `design/README.md`).
+- **Ask AI prompt and Worker:** Release builds of `worker/` fail if `target/ask/prompt.txt`
+  does not exist (`make prompt` or `make build`). Keep Worker CPU time under Cloudflare's
+  10 ms free-plan limit (do not parse PDFs or heavy data at request time). Never log or store
+  visitor questions or raw IP addresses (`store: false`, hash IPs with `ASK_LIMIT_SECRET`).
+- **Managed and secret files:** Do not hand-edit `site/style/tw-animate.css` (use
+  `make update-tw-animate`) or `site/public/fonts/` (use `make update-fonts`). Never commit
+  `worker/.dev.vars`.
+
+## Verification before finishing
+- Always run `make check` (`fmt-check`, clippy on all crates/targets, and Rust tests).
+- Run `make coverage` when you change `site/src/logic/`, `site/src/server/`, or `lib/ask/src/`.
+- Run `make e2e` when you change UI, routing, or `worker/` (needs Node for `wrangler`).
+- Run `make size` after `make build` if a change may grow the WASM, JS, or CSS bundle.
+
+## Reference docs
+- Architecture, settings, Ask AI, and hosting: `README.md`
+- Penpot boards, tokens, browser differences, Rust/UI overrides, and motion: `design/README.md`
