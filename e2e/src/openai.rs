@@ -1,12 +1,12 @@
 //! A local stand-in for the `OpenAI` API.
 //!
 //! `make e2e` sets `OPENAI_BASE_URL` to an address on this machine, for the
-//! site server and for the tests. The site then sends its Ask AI requests to
-//! [`start`]'s server instead of `OpenAI`. The answer depends only on the
+//! Ask AI Worker and for the tests (`e2e/run.sh`). The Worker then sends its
+//! requests to [`start`]'s server instead of `OpenAI`. The answer depends only on the
 //! request, so a test knows what to expect:
 //!
 //! - A last question with the word "poem" gets the off-topic marker, which the
-//!   site turns into its fixed sentence.
+//!   Worker turns into its fixed sentence.
 //! - Every other question gets [`ANSWER`], then the number of messages in the
 //!   conversation, such as "(messages: 3)". This proves that the panel sent the
 //!   earlier messages.

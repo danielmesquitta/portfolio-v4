@@ -1,24 +1,18 @@
-[package]
-name = "portfolio-v4"
-version = "0.1.0"
-edition = "2024"
-
-# The site is the root package. e2e/ holds the browser tests in their own crate,
-# so `cargo test` and clippy on the site never compile the Playwright library.
+# The workspace. Each crate has a folder of its own:
+# - site/: the pages. The crate `portfolio-v4`.
+# - worker/: the one Cloudflare Worker of the site. It answers the addresses
+#   under /api. The crate `site-worker`.
+# - lib/: code that the other crates use and that does not run alone.
+#   - lib/ask/: every Ask AI rule that needs no network. The crate `ask`.
+# - e2e/: the browser tests, in their own crate, so `cargo test` and clippy on
+#   the site never compile the Playwright library.
 [workspace]
-members = [".", "e2e"]
-
-[lints]
-workspace = true
-
-# One crate, two builds. cargo-leptos compiles the binary (src/main.rs) with the
-# "ssr" feature for the server, and the library (src/lib.rs) with the "hydrate"
-# feature to WebAssembly for the browser.
-[lib]
-crate-type = [
-  "cdylib",
-  "rlib",
-] # cdylib: the WASM file. rlib: lets main.rs use the library.
+members = ["site", "lib/ask", "worker", "e2e"]
+# A plain `cargo build` or `cargo test` at the root runs for the site only.
+default-members = ["site"]
+# A workspace without a root package must name the resolver. "3" is the one
+# of the 2024 edition, which every crate here uses.
+resolver = "3"
 
 # BeautifulRust drop-in lints
 #
@@ -93,125 +87,6 @@ must_use_candidate = "allow"
 module_inception = "allow"        # a leaf module named after its main item is fine
 enum_glob_use = "allow"           # use Enum::* inside a function that matches on it
 
-[dependencies]
-leptos = "0.8.23"
-leptos_router = "0.8.17"
-leptos_meta = "0.8.7"
-
-# Rust/UI (https://leptos.rust-ui.com): helpers that the copied components use.
-# `ui add` adds more crates, such as `icons`, when a component needs them.
-leptos_ui = "0.3.22"
-tw_merge = { version = "0.1.22", features = ["variant"] }
-
-# Translations. build.rs turns locales/*.json into the `i18n` module, so a wrong
-# key is a compile error. The router crate adds the /pt and /es URL prefixes.
-leptos_i18n = "0.6.4"
-leptos_i18n_router = "0.6.4"
-# Browser helpers. Keep the version that leptos_i18n uses, so the build has one copy.
-leptos-use = { version = "0.19", default-features = false, features = [
-  "use_clipboard",
-  "use_document",
-  "use_element_size",
-  "use_element_visibility",
-  "use_event_listener",
-  "use_intersection_observer",
-  "use_media_query",
-  "use_raf_fn",
-  "use_scroll",
-  "use_timeout_fn",
-] }
-serde = { version = "1", features = ["derive"] }
-# The Ask AI panel reads the answer as a stream of text pieces.
-futures = "0.3"
-
-# Server only.
-leptos_axum = { version = "0.8.10", optional = true }
-axum = { version = "0.8.9", optional = true }
-tokio = { version = "1", features = [
-  "rt-multi-thread",
-  "macros",
-  "time",
-], optional = true }
-# Ask AI (src/server/ask/). Only the Responses API of the OpenAI client, to keep the build small.
-async-openai = { version = "0.43", default-features = false, features = [
-  "responses",
-  "rustls",
-], optional = true }
-# Reads the text of the resume and LinkedIn PDFs in knowledge/.
-pdf_oxide = { version = "0.3", default-features = false, optional = true }
-# Compresses each page on the way out (src/server/http.rs). Only brotli and
-# gzip: every browser accepts one of them.
-tower-http = { version = "0.6", default-features = false, features = [
-  "compression-br",
-  "compression-gzip",
-], optional = true }
-# Loads .env, which holds OPENAI_API_KEY on a developer machine.
-dotenvy = { version = "0.15", optional = true }
-serde_json = { version = "1", optional = true }
-# The shared store that counts Ask AI questions when several servers run
-# (src/server/ask/limit/redis.rs). Only the async client, TLS, and Lua scripts.
-redis = { version = "1.8", default-features = false, features = [
-  "tokio-rustls-comp",
-  "tls-rustls-webpki-roots",
-  "connection-manager",
-  "script",
-], optional = true }
-# Hashes a visitor's address with a secret key, so the store holds no address.
-hmac = { version = "0.12", optional = true }
-sha2 = { version = "0.10", optional = true }
-
-# Browser only.
-console_error_panic_hook = { version = "0.1.7", optional = true }
-wasm-bindgen = { version = "0.2", optional = true }
-
-[build-dependencies]
-leptos_i18n_build = "0.6.4"
-
-[dev-dependencies]
-serde_json = "1"
-# Sends one request through a router without a network port
-# (src/server/http.rs).
-tower = { version = "0.5", features = ["util"] }
-# Starts a Redis container for each test of the Redis limiter
-# (src/server/ask/limit/redis.rs). The default features are off: they turn on "ring",
-# a second TLS provider next to "aws-lc-rs" of the server build. With both,
-# rustls cannot choose one, and TLS code that names no provider panics.
-testcontainers = { version = "0.28", default-features = false, features = [
-  "aws-lc-rs",
-] }
-
-[features]
-# Browser build: attach event handlers to the HTML that the server rendered.
-hydrate = [
-  "leptos/hydrate",
-  "leptos_i18n/hydrate",
-  "leptos_i18n_build/hydrate",
-  "dep:console_error_panic_hook",
-  "dep:wasm-bindgen",
-]
-# Server build: render pages to HTML and serve them with Axum.
-ssr = [
-  "dep:axum",
-  "dep:tokio",
-  "dep:leptos_axum",
-  "dep:tower-http",
-  "dep:async-openai",
-  "dep:pdf_oxide",
-  "dep:dotenvy",
-  "dep:serde_json",
-  "dep:redis",
-  "dep:hmac",
-  "dep:sha2",
-  "leptos/ssr",
-  "leptos_meta/ssr",
-  "leptos_router/ssr",
-  "leptos_i18n/axum",
-  "leptos_i18n_router/ssr",
-  "leptos_i18n_build/ssr",
-  "leptos-use/ssr",
-  "leptos-use/axum",
-]
-
 # Debug builds have no debug info. Leptos views have very long type names, and
 # the debug info of the server binary passes 4 GB, so the link fails (even with
 # line tables only). Panics still print their message and function names.
@@ -226,30 +101,3 @@ opt-level = "z"
 lto = true
 codegen-units = 1
 panic = "abort"
-
-# Settings for cargo-leptos. Full list: https://github.com/leptos-rs/cargo-leptos
-[package.metadata.leptos]
-# Base name of the JS, WASM, and CSS files in <site-root>/<site-pkg-dir>.
-output-name = "portfolio-v4"
-# cargo-leptos writes the whole site here. It erases this folder on each rebuild.
-site-root = "target/site"
-site-pkg-dir = "pkg"
-# Tailwind CSS entry file. The Rust/UI CLI (`ui`) also reads this key.
-tailwind-input-file = "style/tailwind.css"
-# cargo-leptos copies these files to the site root as they are.
-assets-dir = "public"
-site-addr = "127.0.0.1:3000"
-# Port of the websocket that reloads the browser during `cargo leptos watch`.
-reload-port = 3001
-# Browserslist query that decides which CSS features need fallbacks.
-browserquery = "defaults"
-bin-features = ["ssr"]
-bin-default-features = false
-lib-features = ["hydrate"]
-lib-default-features = false
-lib-profile-release = "wasm-release"
-# Rebuild when a translation file changes.
-watch-additional-files = ["locales"]
-# Browser tests (make e2e): cargo-leptos starts the server, then runs this in e2e/.
-end2end-cmd = "cargo test"
-end2end-dir = "e2e"

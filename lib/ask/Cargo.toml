@@ -1,0 +1,48 @@
+[package]
+name = "ask"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Every Ask AI rule that needs no network. The site and the Cloudflare Worker share it."
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+# Builds the request to OpenAI and reads its events.
+serde_json = { version = "1", optional = true }
+# Hashes a visitor's address with a secret key, so the limits store holds no address.
+hmac = { version = "0.12", optional = true }
+sha2 = { version = "0.10", optional = true }
+# Reads the text of the resume and LinkedIn PDFs in knowledge/, for the prompt
+# (src/prompt.rs).
+pdf_oxide = { version = "0.3", default-features = false, optional = true }
+
+[build-dependencies]
+# build.rs reads the fixed answers from site/locales/*.json.
+serde_json = "1"
+
+[features]
+# Everything the Worker needs. The browser build leaves it off and gets only
+# the shape of a conversation and its size limits.
+server = ["dep:serde_json", "dep:hmac", "dep:sha2"]
+# The builder of the prompt. Only the site binary turns it on, at build time:
+# reading a PDF is too much work for the Worker.
+prompt = ["server", "dep:pdf_oxide"]
+
+# `make ask-eval`: real questions for the real model (tests/eval.rs).
+[[test]]
+name = "eval"
+required-features = ["server"]
+
+[dev-dependencies]
+# tests/eval.rs calls OpenAI as the Worker does, and reads OPENAI_API_KEY from
+# worker/.dev.vars.
+reqwest = { version = "0.13", default-features = false, features = [
+  "rustls",
+  "stream",
+] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
+futures = "0.3"
+dotenvy = "0.15"

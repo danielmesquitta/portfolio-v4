@@ -1,0 +1,143 @@
+[package]
+name = "portfolio-v4"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "The pages of the site: the Leptos app, the dev server, and the page builder."
+
+[lints]
+workspace = true
+
+# One crate, two builds. cargo-leptos compiles the binary (src/main.rs) with the
+# "ssr" feature, and the library (src/lib.rs) with the "hydrate" feature to
+# WebAssembly for the browser. The binary is a tool: it is the dev server, and
+# it writes the pages as HTML files for Cloudflare (`make build`). It does not
+# run in production.
+[lib]
+crate-type = [
+  "cdylib",
+  "rlib",
+] # cdylib: the WASM file. rlib: lets main.rs use the library.
+
+[dependencies]
+leptos = "0.8.23"
+leptos_router = "0.8.17"
+leptos_meta = "0.8.7"
+
+# Rust/UI (https://leptos.rust-ui.com): helpers that the copied components use.
+# `ui add` adds more crates, such as `icons`, when a component needs them.
+leptos_ui = "0.3.22"
+tw_merge = { version = "0.1.22", features = ["variant"] }
+
+# Translations. build.rs turns locales/*.json into the `i18n` module, so a wrong
+# key is a compile error. The router crate adds the /pt and /es URL prefixes.
+leptos_i18n = "0.6.4"
+leptos_i18n_router = "0.6.4"
+# Browser helpers. Keep the version that leptos_i18n uses, so the build has one copy.
+leptos-use = { version = "0.19", default-features = false, features = [
+  "use_clipboard",
+  "use_document",
+  "use_element_size",
+  "use_element_visibility",
+  "use_event_listener",
+  "use_intersection_observer",
+  "use_media_query",
+  "use_raf_fn",
+  "use_scroll",
+  "use_timeout_fn",
+] }
+serde = { version = "1", features = ["derive"] }
+# The Ask AI panel reads the answer as a stream of text pieces.
+futures = "0.3"
+# The shape of an Ask AI conversation and its size limits. The "ssr" feature
+# below adds the fixed answers for the dev server ("server") and the builder
+# of the prompt ("prompt").
+ask = { path = "../lib/ask" }
+
+# Dev server and page builder only.
+leptos_axum = { version = "0.8.10", optional = true }
+axum = { version = "0.8.9", optional = true }
+tokio = { version = "1", features = [
+  "rt-multi-thread",
+  "macros",
+  "time",
+], optional = true }
+# Sends each page address through the router without a network port, to write
+# the page as a file (src/server/export.rs).
+tower = { version = "0.5", features = ["util"], optional = true }
+# Turns the page text into JSON for the Ask AI prompt (src/server/prompt.rs).
+serde_json = { version = "1", optional = true }
+# The dev server passes an Ask AI question on to the local Worker
+# (src/server/ask.rs).
+reqwest = { version = "0.13", default-features = false, features = [
+  "json",
+  "rustls",
+  "stream",
+], optional = true }
+
+# Browser only.
+console_error_panic_hook = { version = "0.1.7", optional = true }
+wasm-bindgen = { version = "0.2", optional = true }
+
+[build-dependencies]
+leptos_i18n_build = "0.6.4"
+
+[dev-dependencies]
+serde_json = "1"
+
+[features]
+# Browser build: attach event handlers to the HTML that the server rendered.
+hydrate = [
+  "leptos/hydrate",
+  "leptos_i18n/hydrate",
+  "leptos_i18n_build/hydrate",
+  "dep:console_error_panic_hook",
+  "dep:wasm-bindgen",
+]
+# Tool build: render pages to HTML, for the dev server and for `make build`.
+ssr = [
+  "dep:axum",
+  "dep:tokio",
+  "dep:leptos_axum",
+  "dep:tower",
+  "dep:serde_json",
+  "dep:reqwest",
+  "ask/server",
+  "ask/prompt",
+  "leptos/ssr",
+  "leptos_meta/ssr",
+  "leptos_router/ssr",
+  "leptos_i18n/axum",
+  "leptos_i18n_router/ssr",
+  "leptos_i18n_build/ssr",
+  "leptos-use/ssr",
+  "leptos-use/axum",
+]
+
+# Settings for cargo-leptos. Full list: https://github.com/leptos-rs/cargo-leptos
+# cargo-leptos runs in the workspace root. It resolves `site-root` from there,
+# and the paths of the source files (`tailwind-input-file`, `assets-dir`) from
+# this folder.
+[package.metadata.leptos]
+# Base name of the JS, WASM, and CSS files in <site-root>/<site-pkg-dir>.
+output-name = "portfolio-v4"
+# cargo-leptos writes the whole site here. It erases this folder on each rebuild.
+site-root = "target/site"
+site-pkg-dir = "pkg"
+# Tailwind CSS entry file. The Rust/UI CLI (`ui`) also reads this key.
+tailwind-input-file = "style/tailwind.css"
+# cargo-leptos copies these files to the site root as they are.
+assets-dir = "public"
+site-addr = "127.0.0.1:3000"
+# Port of the websocket that reloads the browser during `cargo leptos watch`.
+reload-port = 3001
+# Browserslist query that decides which CSS features need fallbacks.
+browserquery = "defaults"
+bin-features = ["ssr"]
+bin-default-features = false
+lib-features = ["hydrate"]
+lib-default-features = false
+lib-profile-release = "wasm-release"
+# Rebuild when a translation file changes. Unlike the paths above, cargo-leptos
+# resolves this one from the workspace root.
+watch-additional-files = ["site/locales"]
