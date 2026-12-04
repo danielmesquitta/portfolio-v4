@@ -190,8 +190,14 @@
   font-family: var(--font-display);
   font-weight: 700;
   text-transform: uppercase;
-  /* 72 px to 120 px. */
-  font-size: clamp(4.5rem, 3.386rem + 4.571vw, 7.5rem);
+  /* 72 px to 120 px, but never more than 38% of the column width (`cqi` is 1%
+     of the width of the nearest `@container`). The widest number in any
+     language, "130 MI+", is 2.53 times the font size wide, so it fills 96% of
+     its column. The rest is a margin for "≈": the font has no such glyph, and
+     the fallback font of each system draws it a little wider or narrower. */
+  font-size: min(clamp(4.5rem, 3.386rem + 4.571vw, 7.5rem), 38cqi);
+  /* A number that breaks into two rows pushes its label below the others. */
+  white-space: nowrap;
   line-height: 0.95;
   @media (width >= 64rem) {
     line-height: 0.88;

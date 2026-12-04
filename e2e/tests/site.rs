@@ -198,6 +198,63 @@ async fn the_numbers_count_up_to_their_final_value(#[case] device: Device) -> Re
     session.close().await
 }
 
+/// A translated number can be much wider than the English one. Each number must
+/// stay on one row and inside its column, at the widest and the narrowest
+/// four-column layout and on a phone.
+#[rstest]
+#[case::desktop(Device::Desktop, &[1440, 1280, 1024])]
+#[case::phone(Device::Phone, &[390, 320])]
+#[tokio::test]
+async fn each_number_stays_on_one_row(
+    #[case] device: Device,
+    #[case] widths: &[u32],
+) -> Result<()> {
+    // Reduced motion shows the final values at once, so the check does not
+    // measure a number in the middle of its count.
+    let settings = Settings::default().motion(Motion::Reduce);
+    let session = Session::start_with(device, settings).await?;
+    let page = session.page();
+    // The site remembers the last language, so "/" is English only while it
+    // is the first page of the session. So each language opens once, and the
+    // window changes width under it.
+    for path in ["/", "/pt", "/es"] {
+        session.open(path).await?;
+        for &width in widths {
+            page.set_viewport_size(Viewport { width, height: 900 })
+                .await?;
+            let broken: Vec<String> = page
+                .evaluate(
+                    "async () => {
+                        await document.fonts.ready;
+                        const numbers = document.querySelectorAll(
+                            'section[aria-labelledby=belief-heading] ul > li > p:first-child',
+                        );
+                        if (numbers.length !== 4) return [`found ${numbers.length} numbers`];
+                        return [...numbers].flatMap((number) => {
+                            const text = number.textContent.trim();
+                            const style = getComputedStyle(number);
+                            const rows = Math.round(
+                                number.getBoundingClientRect().height / parseFloat(style.lineHeight),
+                            );
+                            const overflow = number.scrollWidth - number.clientWidth;
+                            const problems = [];
+                            if (rows !== 1) problems.push(`${rows} rows`);
+                            if (overflow > 0) problems.push(`${overflow}px too wide`);
+                            return problems.length ? [`${text}: ${problems.join(', ')}`] : [];
+                        });
+                    }",
+                    None::<&()>,
+                )
+                .await?;
+            assert!(
+                broken.is_empty(),
+                "numbers that do not fit on {path} at {width}px: {broken:?}"
+            );
+        }
+    }
+    session.close().await
+}
+
 /// The first principle of "How I think": far below the first window on both
 /// devices, so it waits for the reader.
 const PRINCIPLE: &str = "section[aria-labelledby=principles-heading] li";

@@ -20,6 +20,9 @@ enum Tone {
 /// When it scrolls into view the rule grows from the left and the text rises.
 /// `class` sets the place in the desktop row (`lg:[--i:1]`), which delays the
 /// entrance, so the four numbers enter from left to right.
+///
+/// The item is a size container (`@container`): `type-stat` reads its width to
+/// keep the number on one row in every language.
 #[component]
 fn StatNumber(
     #[prop(into)] value: Signal<String>,
@@ -32,7 +35,7 @@ fn StatNumber(
         Tone::Accent => "text-primary",
     };
     view! {
-        <li use:reveal class=format!("rule-draw flex flex-col gap-3 pt-3 lg:gap-4 lg:pt-4 {class}")>
+        <li use:reveal class=format!("rule-draw @container flex flex-col gap-3 pt-3 lg:gap-4 lg:pt-4 {class}")>
             <p class=format!("rise type-stat {tone_class}")>
                 <CountUp value=value />
             </p>
