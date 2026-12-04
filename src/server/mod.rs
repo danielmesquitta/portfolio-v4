@@ -5,3 +5,4 @@
 //! types of a request, belongs in `logic/`.
 
 pub(crate) mod ask;
+pub(crate) mod http;

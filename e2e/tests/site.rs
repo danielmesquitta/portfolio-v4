@@ -380,6 +380,10 @@ async fn enter_in_the_quick_menu_goes_to_a_section(#[case] device: Device) -> Re
         .get_by_role(AriaRole::Button, Some(named("Search")))
         .click(None)
         .await?;
+    // See `open_quick_menu`: the menu must show before a key is typed.
+    expect(page.get_by_role(AriaRole::Dialog, Some(named("Quick menu"))))
+        .to_be_visible()
+        .await?;
     let keyboard = page.keyboard();
     keyboard.type_text("writing", None).await?;
     keyboard.press("Enter", None).await?;
@@ -400,7 +404,7 @@ async fn the_quick_menu_opens_the_terminal_which_runs_commands(
     let page = session.page();
     session.open("/").await?;
     let keyboard = page.keyboard();
-    keyboard.press("ControlOrMeta+k", None).await?;
+    open_quick_menu(page).await?;
     keyboard.type_text("terminal", None).await?;
     keyboard.press("Enter", None).await?;
     let terminal = page.get_by_role(AriaRole::Dialog, Some(named("Terminal")));
@@ -426,10 +430,22 @@ async fn the_quick_menu_opens_the_terminal_which_runs_commands(
     session.close().await
 }
 
+/// Opens the quick menu with the shortcut and waits until it shows.
+///
+/// The code of the overlays loads just after the page becomes interactive. A
+/// key typed before the menu shows would go to the page, not to its search
+/// field.
+async fn open_quick_menu(page: &Page) -> Result<()> {
+    page.keyboard().press("ControlOrMeta+k", None).await?;
+    expect(page.get_by_role(AriaRole::Dialog, Some(named("Quick menu"))))
+        .to_be_visible()
+        .await
+}
+
 /// Opens the terminal from the quick menu.
 async fn open_terminal(page: &Page) -> Result<Locator> {
     let keyboard = page.keyboard();
-    keyboard.press("ControlOrMeta+k", None).await?;
+    open_quick_menu(page).await?;
     keyboard.type_text("terminal", None).await?;
     keyboard.press("Enter", None).await?;
     let terminal = page.get_by_role(AriaRole::Dialog, Some(named("Terminal")));
@@ -670,7 +686,7 @@ async fn ask_ai_streams_answers_remembers_the_conversation_and_blocks_other_topi
             .await?;
     } else {
         let keyboard = page.keyboard();
-        keyboard.press("ControlOrMeta+k", None).await?;
+        open_quick_menu(page).await?;
         keyboard.type_text("ask", None).await?;
         keyboard.press("Enter", None).await?;
     }

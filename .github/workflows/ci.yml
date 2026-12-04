@@ -165,3 +165,14 @@ jobs:
       # The release build is the one a host runs, and no other job compiles it.
       - name: Run the browser tests against the release build
         run: make e2e-release
+
+      # How much a browser downloads before the page is interactive. It never
+      # fails the job: compare the numbers with an older run.
+      - name: Add the file sizes to the run summary
+        run: |
+          {
+            echo '## File sizes'
+            echo '```'
+            make --no-print-directory size
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

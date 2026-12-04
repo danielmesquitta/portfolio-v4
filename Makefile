@@ -23,21 +23,53 @@ setup: ## Install the tools this project needs (WASM target, cargo-leptos, ui, c
 # ---------------------------------------------------------------------------
 # Run and build
 
+# Every cargo-leptos command passes --split. The overlays are a lazy function
+# (`overlay_views` in src/overlays/mod.rs), and --split moves their code out of
+# the main WebAssembly file into a file of its own. A build without the flag
+# gives a page that never becomes interactive: its JS asks for a module that
+# only --split creates. cargo-leptos reads this setting from the command line
+# only, so it cannot live in Cargo.toml.
+SPLIT := --split
+
+# A release build is what a host runs. On top of --split:
+# - --precompress writes a .br and a .gz file next to each site file. The
+#   server sends those to a browser that accepts them, which makes the
+#   WebAssembly file about 3.5 times smaller on the wire.
+# - LEPTOS_HASH_FILES=true puts a hash of the content into each file name in
+#   target/site/pkg, such as portfolio-v4.<hash>.wasm, and writes the hashes to
+#   target/release/hash.txt. A new build has new names, so a browser may keep
+#   these files for a year (src/server/http.rs). The server needs the same
+#   variable when it runs, and hash.txt next to its binary.
+# Debug builds keep the plain names, so `make dev` reloads as usual.
+RELEASE_ENV := LEPTOS_HASH_FILES=true
+RELEASE_FLAGS := --release --precompress $(SPLIT)
+
 .PHONY: dev
 dev: ## Start the dev server and rebuild when files change
-	cargo leptos watch
+	cargo leptos watch $(SPLIT)
 
 .PHONY: serve
 serve: ## Build once in debug mode and start the server
-	cargo leptos serve
+	cargo leptos serve $(SPLIT)
 
 .PHONY: build
 build: ## Build the release site into target/site and target/release
-	cargo leptos build --release
+	$(RELEASE_ENV) cargo leptos build $(RELEASE_FLAGS)
 
 .PHONY: start
 start: ## Build in release mode and start the server
-	cargo leptos serve --release
+	$(RELEASE_ENV) cargo leptos serve $(RELEASE_FLAGS)
+
+# The files a browser downloads before the page is interactive, with their size
+# on disk and their size on the wire (brotli). Run it after `make build` or
+# `make e2e-release`: only a release build writes the .br files.
+.PHONY: size
+size: ## Print the sizes of the built WebAssembly, JS, and CSS files
+	@ls target/site/pkg/*.br >/dev/null 2>&1 || { echo "error: no release build in target/site/pkg. Run 'make build' first." >&2; exit 1; }
+	@printf '%-76s %10s %10s\n' 'file' 'bytes' 'brotli'
+	@for file in target/site/pkg/*.wasm target/site/pkg/*.js target/site/pkg/*.css; do \
+		printf '%-76s %10s %10s\n' "$${file#target/site/pkg/}" "$$(wc -c < "$$file")" "$$(wc -c < "$$file.br")"; \
+	done
 
 # ---------------------------------------------------------------------------
 # Quality checks
@@ -129,14 +161,15 @@ E2E_ENV := OPENAI_API_KEY=e2e-test-key OPENAI_BASE_URL=http://127.0.0.1:4010/v1
 # Cargo.toml (`cargo test`) in e2e/, and stops the server.
 .PHONY: e2e
 e2e: ## Run the browser tests against a fresh build
-	$(E2E_ENV) cargo leptos end-to-end
+	$(E2E_ENV) cargo leptos end-to-end $(SPLIT)
 
 # The same tests against the release build: the size-optimized WebAssembly of
-# the `wasm-release` profile, after wasm-opt. This is the build a host runs,
-# and CI tests it. The build takes several minutes longer than `make e2e`.
+# the `wasm-release` profile, after wasm-opt, with the compressed files and the
+# hashed file names of `make build`. This is the build a host runs, and CI
+# tests it. The build takes several minutes longer than `make e2e`.
 .PHONY: e2e-release
 e2e-release: ## Run the browser tests against a release build (CI runs this)
-	$(E2E_ENV) cargo leptos end-to-end --release
+	$(E2E_ENV) $(RELEASE_ENV) cargo leptos end-to-end $(RELEASE_FLAGS)
 
 # Asks the real model about 30 test questions and checks each answer: it must
 # answer from the sources, and block what is not about Daniel. It needs

@@ -22,6 +22,7 @@ make coverage    # the Rust tests again, with test coverage (needs Docker too)
 make e2e-setup   # once: the Chromium for the browser tests
 make e2e         # builds the site, starts it, and runs the browser tests in e2e/
 make e2e-release # the same tests against the release build (slower to build)
+make size        # after a release build: the sizes of the WebAssembly, JS, and CSS files
 make ask-eval    # asks the real Ask AI model about 30 test questions (see "Ask AI")
 ```
 
@@ -36,6 +37,7 @@ remove it when they end (`src/server/ask/limit/redis.rs`).
 GitHub Actions runs `make check`, `make coverage`, and `make e2e-release` on every pull request
 to `main` and on every push to `main` (`.github/workflows/ci.yml`). It never calls OpenAI, so it
 needs no key.
+The summary of a run also shows the table of `make size`.
 
 ### Test coverage
 
@@ -89,6 +91,7 @@ Fonts are files in `public/fonts/`. Update them with `make update-fonts`.
 | Variable            | Effect                                                          |
 | ------------------- | --------------------------------------------------------------- |
 | `GA_MEASUREMENT_ID` | Turns on Google Analytics with this id (`G-…`). Unset, the page loads no analytics. |
+| `LEPTOS_HASH_FILES` | `true` for a release build, at build time and when the server runs. See "Load speed". The `make` targets set it. |
 | `OPENAI_API_KEY`    | The key for the Ask AI chat. Unset, the chat answers that it is not connected. |
 | `OPENAI_MODEL`      | The model that answers. Default: `gpt-6-luna`.                  |
 | `OPENAI_REASONING_EFFORT` | `low`, `medium`, or `high`. Default: `medium`.            |
@@ -153,6 +156,42 @@ minutes.
 asks the real model the questions in `src/server/ask/eval.rs` and checks each answer. Run it after
 you change the rules, the sources, or the model. When a question that should be blocked gets
 an answer on the live site, add it to that list first.
+
+## Load speed
+
+The browser downloads one WebAssembly file before the page becomes interactive, and that
+file is most of the download. These parts keep the wait short:
+
+- **Compressed files.** A release build writes a `.br` and a `.gz` file next to each site
+  file (`--precompress`), and the server sends those. The server compresses each page itself
+  (`src/server/http.rs`).
+- **Files that the browser keeps.** A release build puts a hash of the content into each
+  file name in `target/site/pkg`, such as `portfolio-v4.<hash>.wasm`. A new build has new
+  names, so a browser keeps these files for a year. It keeps fonts and images for a day.
+  The rules are in `src/server/http.rs`.
+- **Overlays that load later.** The quick menu, the terminal, the Ask AI panel, and the
+  phone menu are in a WebAssembly file of their own (`overlay_views` in
+  `src/overlays/mod.rs`). The browser fetches it when it is idle after the page became
+  interactive, or at once when a visitor opens an overlay before that.
+- **Smaller images.** Each work card image has a 760 px and a 1140 px copy next to the
+  1520 px file, and the browser picks one (`src/logic/cards/srcset.rs`). A new work image
+  needs both copies, and a test fails without them.
+- **Analytics last.** The Google Analytics code loads after the page, when the browser is
+  idle (`analytics` in `src/app.rs`).
+
+Two rules follow from this:
+
+- **Build and run with `make`.** Every cargo-leptos command needs `--split`, and a release
+  build also needs `--precompress` and `LEPTOS_HASH_FILES=true`. The `Makefile` passes them.
+  A plain `cargo leptos watch` builds a page that never becomes interactive: its JS asks
+  for a module that only `--split` creates, and the browser stops there.
+- **A host needs two things for the hashed names.** The variable `LEPTOS_HASH_FILES=true`
+  when the server runs, and the file `target/release/hash.txt` in the folder of the server
+  binary. Without them the page links to file names that do not exist, and it never
+  becomes interactive.
+
+`make size` prints what a release build weighs. Run it after a change that adds code to the
+page, and compare.
 
 ## Not done yet
 

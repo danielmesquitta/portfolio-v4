@@ -9,8 +9,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     use leptos::logging::log;
     use leptos::prelude::{get_configuration, provide_context};
     use leptos_axum::{LeptosRoutes, file_and_error_handler, generate_route_list};
-    use portfolio_v4::AskState;
     use portfolio_v4::app::{App, shell};
+    use portfolio_v4::{AskState, with_delivery_layers};
 
     // Loads the settings in .env, such as OPENAI_API_KEY, on a developer
     // machine. A variable that is already set wins. A host sets real variables
@@ -38,7 +38,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
         // Anything that is not a page: files from the site root, or a 404 page.
         .fallback(file_and_error_handler(shell))
-        .with_state(leptos_options);
+        .with_state(leptos_options.clone());
+    // Compresses the pages and tells browsers how long to keep the files.
+    let app = with_delivery_layers(app, &leptos_options);
 
     log!("listening on http://{addr}");
     let listener = tokio::net::TcpListener::bind(&addr).await?;

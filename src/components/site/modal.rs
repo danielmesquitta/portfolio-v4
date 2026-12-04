@@ -74,8 +74,18 @@ pub(crate) fn Modal(
         let open = state.is_open(overlay);
         let Some(element) = dialog.get() else { return };
         if open && !element.open() {
-            // Fails only when the dialog is not in the document.
-            let _ = element.show_modal();
+            if element.is_connected() {
+                // Fails only when the dialog is not in the document.
+                let _ = element.show_modal();
+            } else {
+                // The overlays load after the page (`lazy_overlays` in
+                // src/overlays/mod.rs). A visitor can ask for one before
+                // that, and then this effect runs before the new dialog is
+                // in the document. One frame later it is.
+                request_animation_frame(move || {
+                    let _ = element.show_modal();
+                });
+            }
         } else if !open && element.open() {
             element.close();
         }

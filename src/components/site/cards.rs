@@ -8,6 +8,7 @@ use super::reveal::reveal;
 use crate::components::ui::badge::{Badge, BadgeSize, BadgeVariant};
 use crate::components::ui::card::Card;
 use crate::i18n::{t, t_string, use_i18n};
+use crate::logic::cards::srcset::work_image_srcset;
 use crate::logic::data::Company;
 
 /// A row of outlined technology tags. Renders nothing for an empty list.
@@ -50,6 +51,12 @@ pub(crate) fn TagList(
 /// image panel (760×640), so the image stays sharp on a dense screen.
 const WORK_IMAGE_WIDTH: u32 = 1520;
 const WORK_IMAGE_HEIGHT: u32 = 1280;
+
+/// How wide a work card image is on the page, so the browser can pick a file
+/// from the `srcset`. Desktop: the image panel, which is 760 px in a 1440 px
+/// window and never wider. Phone: the window minus the 20 px of section
+/// padding on each side.
+const WORK_IMAGE_SIZES: &str = "(min-width: 64rem) 760px, calc(100vw - 2.5rem)";
 
 /// The text of one work card.
 #[derive(Clone, Copy, Debug)]
@@ -154,6 +161,8 @@ pub(crate) fn WorkCard(
                 >
                     <img
                         src=image
+                        srcset=work_image_srcset(image, WORK_IMAGE_WIDTH)
+                        sizes=WORK_IMAGE_SIZES
                         alt=text.image_alt
                         width=WORK_IMAGE_WIDTH
                         height=WORK_IMAGE_HEIGHT

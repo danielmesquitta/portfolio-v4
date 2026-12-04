@@ -43,6 +43,8 @@ mod sections;
 mod server;
 #[cfg(feature = "ssr")]
 pub use server::ask::{AskConfigError, AskState};
+#[cfg(feature = "ssr")]
+pub use server::http::with_delivery_layers;
 
 /// Makes the server-rendered page interactive. The browser calls this once the
 /// WebAssembly file has loaded.

@@ -139,6 +139,12 @@ async-openai = { version = "0.43", default-features = false, features = [
 ], optional = true }
 # Reads the text of the resume and LinkedIn PDFs in knowledge/.
 pdf_oxide = { version = "0.3", default-features = false, optional = true }
+# Compresses each page on the way out (src/server/http.rs). Only brotli and
+# gzip: every browser accepts one of them.
+tower-http = { version = "0.6", default-features = false, features = [
+  "compression-br",
+  "compression-gzip",
+], optional = true }
 # Loads .env, which holds OPENAI_API_KEY on a developer machine.
 dotenvy = { version = "0.15", optional = true }
 serde_json = { version = "1", optional = true }
@@ -163,6 +169,9 @@ leptos_i18n_build = "0.6.4"
 
 [dev-dependencies]
 serde_json = "1"
+# Sends one request through a router without a network port
+# (src/server/http.rs).
+tower = { version = "0.5", features = ["util"] }
 # Starts a Redis container for each test of the Redis limiter
 # (src/server/ask/limit/redis.rs). The default features are off: they turn on "ring",
 # a second TLS provider next to "aws-lc-rs" of the server build. With both,
@@ -185,6 +194,7 @@ ssr = [
   "dep:axum",
   "dep:tokio",
   "dep:leptos_axum",
+  "dep:tower-http",
   "dep:async-openai",
   "dep:pdf_oxide",
   "dep:dotenvy",

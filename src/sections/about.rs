@@ -9,6 +9,14 @@ use crate::components::site::reveal::reveal;
 use crate::i18n::{t, t_string, use_i18n};
 use crate::logic::data::STACK;
 
+/// The photo and its smaller copy, for the browser to choose from.
+const PHOTO_SRCSET: &str = "/images/about-photo-600.webp 600w, /images/about-photo.webp 900w";
+
+/// How wide the photo is on the page. Desktop: the tile is two rows tall, 584
+/// px or more, and the square photo fills that height. Phone: the window minus
+/// the 20 px of section padding on each side.
+const PHOTO_SIZES: &str = "(min-width: 64rem) 584px, calc(100vw - 2.5rem)";
+
 /// One rounded tile of the bento grid. It rises when it scrolls into view. A
 /// `lg:[--i:1]` in `class` delays it, so a desktop row enters from left to right.
 #[component]
@@ -80,6 +88,8 @@ pub(crate) fn About() -> impl IntoView {
                 >
                     <img
                         src="/images/about-photo.webp"
+                        srcset=PHOTO_SRCSET
+                        sizes=PHOTO_SIZES
                         alt=move || t_string!(i18n, about.photo_alt)
                         width="900"
                         height="900"
