@@ -1,0 +1,23 @@
+# Copy this file to .dev.vars and fill in the values.
+# .dev.vars is in .gitignore: never commit it. `wrangler dev` reads it
+# (`make dev`, `make preview`), and so does `make ask-eval`.
+# The deployed Worker does not use this file: set the same names with
+# `npx wrangler secret put <NAME>` in this folder.
+
+# Key for the Ask AI chat. Create one at https://platform.openai.com/api-keys.
+# Empty, the chat answers that it is not connected.
+OPENAI_API_KEY=
+
+# The secret key of the hash that hides visitor addresses in the store that
+# counts the questions. The Worker needs it when OPENAI_API_KEY is set.
+# Create one with: openssl rand -hex 32
+ASK_LIMIT_SECRET=
+
+# These replace the values in wrangler.toml on your machine. Remove the "#" to
+# use one.
+# OPENAI_MODEL=gpt-6-luna
+# OPENAI_REASONING_EFFORT=low
+
+# Address of another server that speaks the OpenAI API. Leave it out to use
+# OpenAI. `make e2e` sets it to a local stand-in, so the tests spend no money.
+# OPENAI_BASE_URL=

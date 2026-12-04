@@ -1,7 +1,8 @@
 //! Helpers for the browser tests in `tests/site.rs`.
 //!
-//! `make e2e` (`cargo leptos end-to-end`) builds the site, starts the server, and
-//! then runs `cargo test` in this crate. Each test starts its own [`Session`]:
+//! `make e2e` builds the site, serves it with `wrangler dev` as Cloudflare
+//! would (`e2e/run.sh`), and then runs `cargo test` in this crate. Each test
+//! starts its own [`Session`]:
 //! a Playwright driver, a Chromium, and one page with the settings of a [`Device`].
 //!
 //! The [`openai`] module is a local stand-in for the `OpenAI` API, so the Ask AI
@@ -13,8 +14,8 @@ use std::time::Duration;
 
 use playwright_rs::{Browser, BrowserContextOptions, Page, Playwright, Result, Viewport, expect};
 
-/// Address of the site when `BASE_URL` is not set. It matches `site-addr` in the
-/// root `Cargo.toml`.
+/// Address of the site when `BASE_URL` is not set. It matches `SITE_PORT` in
+/// `e2e/run.sh`.
 const DEFAULT_BASE_URL: &str = "http://127.0.0.1:3000";
 
 /// How long [`Session::open`] waits for the WebAssembly to hydrate the page. A
@@ -73,7 +74,7 @@ pub enum Javascript {
     /// JavaScript runs, so the WebAssembly can hydrate the page.
     #[default]
     Enabled,
-    /// The page stays as the server rendered it.
+    /// The page stays as the HTML file holds it.
     Disabled,
 }
 
@@ -81,6 +82,7 @@ pub enum Javascript {
 #[derive(Debug, Clone, Default)]
 pub struct Settings {
     locale: Option<String>,
+    user_agent: Option<String>,
     motion: Motion,
     javascript: Javascript,
 }
@@ -90,6 +92,13 @@ impl Settings {
     #[must_use]
     pub fn locale(mut self, locale: &str) -> Self {
         self.locale = Some(locale.to_owned());
+        self
+    }
+
+    /// The `User-Agent` of the browser, in place of the one of the device.
+    #[must_use]
+    pub fn user_agent(mut self, user_agent: &str) -> Self {
+        self.user_agent = Some(user_agent.to_owned());
         self
     }
 
@@ -153,7 +162,11 @@ impl Session {
         let mut options = BrowserContextOptions::builder()
             .base_url(base_url())
             .viewport(device.viewport())
-            .user_agent(preset.user_agent.clone())
+            .user_agent(
+                settings
+                    .user_agent
+                    .unwrap_or_else(|| preset.user_agent.clone()),
+            )
             .device_scale_factor(preset.device_scale_factor)
             .is_mobile(preset.is_mobile)
             .has_touch(preset.has_touch)
@@ -209,7 +222,7 @@ impl Session {
     }
 }
 
-/// The address of the site under test: `BASE_URL`, or the local server.
+/// The address of the site under test: `BASE_URL`, or the site on this machine.
 fn base_url() -> String {
     std::env::var("BASE_URL").unwrap_or_else(|_| DEFAULT_BASE_URL.to_owned())
 }

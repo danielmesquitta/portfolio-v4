@@ -1,6 +1,11 @@
 # Runs the checks from the Makefile on GitHub, as four jobs side by side:
 # lint, tests, test coverage, and browser tests against the release build.
-# No job calls OpenAI: the browser tests use a local stand-in, so CI needs no secret.
+# No check calls OpenAI: the browser tests use a local stand-in, so the checks
+# need no secret.
+#
+# A fifth job deploys the site to Cloudflare when the four checks pass on main.
+# It is off until the repository variable CLOUDFLARE_DEPLOY is "true" (see
+# "Hosting" in the README).
 
 name: CI
 
@@ -9,6 +14,12 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # 05:17 UTC on the 1st day of each month. The pages hold the date of their
+  # build: the copyright year and the years of experience. A new deploy each
+  # month keeps both correct. GitHub turns a schedule off when a repository
+  # has no activity for 60 days.
+  schedule:
+    - cron: "17 5 1 * *"
   # Lets you start a run by hand from the Actions tab.
   workflow_dispatch:
 
@@ -24,6 +35,8 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  # The Node that runs wrangler, Cloudflare's tool (see WRANGLER in the Makefile).
+  NODE_VERSION: "26"
 
 # In every job:
 # - `rustup toolchain install` reads rust-toolchain.toml: the channel, the
@@ -48,7 +61,8 @@ jobs:
         run: make fmt-check
 
       # Clippy also checks the e2e crate. Its dependency playwright-rs downloads
-      # the Playwright driver into the extra folder during the build.
+      # the Playwright driver into the extra folder during the build. It checks
+      # the Worker too, which needs no extra tool: clippy does not link it.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -78,8 +92,6 @@ jobs:
         with:
           tool: cargo-leptos
 
-      # The tests of the Ask AI limits start Redis containers. The machine
-      # already has a running Docker.
       - name: Run the tests
         run: make test
 
@@ -107,7 +119,6 @@ jobs:
           tool: cargo-llvm-cov
 
       # Fails when the line coverage is below COVERAGE_MIN in the Makefile.
-      # Like the Tests job, it starts Redis containers on the machine's Docker.
       - name: Run the tests with coverage
         run: make coverage
 
@@ -147,22 +158,39 @@ jobs:
       # - playwright-rust: the Playwright driver.
       # - ms-playwright: the Chromium of the browser tests.
       # - cargo-leptos: the Tailwind, wasm-bindgen, and wasm-opt binaries.
+      # - worker-build: the wasm-bindgen, wasm-opt, and esbuild binaries that
+      #   the build of the Worker uses.
+      # The cache also holds ~/.cargo/bin, so the step that installs
+      # worker-build compiles it only when the cache is empty.
+      # The deploy job reads this cache under the same shared key.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          shared-key: release
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-directories: |
             ~/.cache/playwright-rust
             ~/.cache/ms-playwright
             ~/.cache/cargo-leptos
+            ~/.cache/worker-build
 
       - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: cargo-leptos
 
+      # No prebuilt binary exists, so cargo compiles it (a few minutes).
+      - name: Install worker-build
+        run: make setup-worker
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
       - name: Install Chromium and its system libraries
         run: make e2e-setup-deps
 
-      # The release build is the one a host runs, and no other job compiles it.
+      # The tests run against `wrangler dev`: the release build that Cloudflare
+      # serves, and the Ask AI Worker in the runtime of Cloudflare. No other
+      # check compiles either one.
       - name: Run the browser tests against the release build
         run: make e2e-release
 
@@ -176,3 +204,61 @@ jobs:
             make --no-print-directory size
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Publishes the site: the files of target/site and the Ask AI Worker. It
+  # builds everything again, because the build needs settings that the checks
+  # must not see, and a job starts on a new machine.
+  deploy:
+    name: Deploy to Cloudflare
+    needs: [lint, test, coverage, e2e]
+    # Never for a pull request, and only when the repository says so.
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.CLOUDFLARE_DEPLOY == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # One deploy at a time, in the order of the commits. A newer run waits.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        run: rustup toolchain install
+
+      # This job only reads the cache that the browser tests job saves: it
+      # holds the same release build. The list of folders must be the same as
+      # in that job, or GitHub does not find the cache.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: release
+          save-if: false
+          cache-directories: |
+            ~/.cache/playwright-rust
+            ~/.cache/ms-playwright
+            ~/.cache/cargo-leptos
+            ~/.cache/worker-build
+
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: cargo-leptos
+
+      - name: Install worker-build
+        run: make setup-worker
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # `make deploy` builds the release site, writes the pages, and runs
+      # `wrangler deploy`. The build puts GA_MEASUREMENT_ID into the pages;
+      # without it they load no analytics. wrangler reads the two CLOUDFLARE_*
+      # values. The secrets of the Worker itself (OPENAI_API_KEY and
+      # ASK_LIMIT_SECRET) live in Cloudflare, not here.
+      - name: Build and deploy
+        run: make deploy
+        env:
+          GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

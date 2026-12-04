@@ -1,6 +1,8 @@
 //! Browser tests for the whole site.
 //!
-//! Run them with `make e2e`, which builds the site and starts the server first.
+//! Run them with `make e2e`, which builds the site and serves it with
+//! `wrangler dev` first: the exported pages and the Ask AI Worker, as on
+//! Cloudflare.
 //! Most tests run once per [`Device`]. A test that only makes sense on one
 //! device has only that case.
 
@@ -55,7 +57,7 @@ async fn each_address_shows_its_language(
     session.close().await
 }
 
-/// The server computes the years of experience and the copyright year from
+/// The build computes the years of experience and the copyright year from
 /// today's date. The checks run after hydration, so they also prove that the
 /// browser keeps the server's numbers.
 #[rstest]
@@ -130,6 +132,71 @@ async fn a_portuguese_browser_goes_from_root_to_pt(#[case] device: Device) -> Re
     session.open("/").await?;
     expect_page(page).to_have_url_regex("/pt$").await?;
     expect_headline(page, "Escalo sistemas").await?;
+    session.close().await
+}
+
+/// Writes the language cookie of `leptos_i18n`, as a visitor has it after a
+/// click on the language switch.
+async fn set_language_cookie(page: &Page, language: &str) -> Result<()> {
+    // The script returns a value because the crate cannot read `undefined`.
+    let _: bool = page
+        .evaluate(
+            "language => { document.cookie = `i18n_pref_locale=${language}; path=/`; return true; }",
+            Some(&language),
+        )
+        .await?;
+    Ok(())
+}
+
+/// The cookie holds the language a visitor picked, so it wins over the
+/// language of the browser.
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[case::phone(Device::Phone)]
+#[tokio::test]
+async fn the_language_cookie_wins_over_the_browser_language(#[case] device: Device) -> Result<()> {
+    let session = Session::start_with(device, Settings::default().locale("pt-BR")).await?;
+    let page = session.page();
+    // A page that never redirects, to set the cookie on.
+    session.open("/en").await?;
+
+    set_language_cookie(page, "es").await?;
+    session.open("/").await?;
+    expect_page(page).to_have_url_regex("/es$").await?;
+    expect(page.locator("html"))
+        .to_have_attribute("lang", "es")
+        .await?;
+
+    set_language_cookie(page, "en").await?;
+    session.open("/").await?;
+    expect_page(page)
+        .to_have_url_regex("^https?://[^/]+/$")
+        .await?;
+    expect_headline(page, "I scale systems").await?;
+    session.close().await
+}
+
+/// A browser whose first language the site lacks gets the first one it has.
+#[tokio::test]
+async fn a_browser_with_no_language_of_the_site_stays_in_english() -> Result<()> {
+    let session = Session::start_with(Device::Desktop, Settings::default().locale("fr-FR")).await?;
+    let page = session.page();
+    session.open("/").await?;
+    expect_page(page)
+        .to_have_url_regex("^https?://[^/]+/$")
+        .await?;
+    expect_headline(page, "I scale systems").await?;
+    session.close().await
+}
+
+/// The redirect keeps the rest of the address, so a link to a section of the
+/// home page still lands on that section.
+#[tokio::test]
+async fn the_redirect_at_root_keeps_the_fragment() -> Result<()> {
+    let session = Session::start_with(Device::Desktop, Settings::default().locale("es-ES")).await?;
+    let page = session.page();
+    session.open("/#work").await?;
+    expect_page(page).to_have_url_regex("/es#work$").await?;
     session.close().await
 }
 
@@ -1139,7 +1206,7 @@ async fn a_pill_button_shows_the_focus_outline(#[case] device: Device) -> Result
 }
 
 /// Playwright's desktop Chrome says it runs on Windows, where the quick menu
-/// opens with Ctrl+K, not ⌘K.
+/// opens with Ctrl+K, not ⌘K. The page holds both hints and shows one.
 #[rstest]
 #[case::desktop(Device::Desktop)]
 #[tokio::test]
@@ -1147,9 +1214,113 @@ async fn the_shortcut_hint_names_the_control_key_on_windows(#[case] device: Devi
     let session = Session::start(device).await?;
     let page = session.page();
     session.open("/").await?;
-    expect(page.locator("header kbd"))
-        .to_contain_text_regex("Ctrl K")
+    let hint = page.locator("header kbd");
+    expect(hint.clone()).to_contain_text_regex("Ctrl K").await?;
+    expect(hint.locator(".shortcut-other"))
+        .to_be_visible()
         .await?;
+    expect(hint.locator(".shortcut-apple svg"))
+        .to_be_hidden()
+        .await?;
+    session.close().await
+}
+
+/// A Mac has the Command key, so the hint shows its sign and the letter.
+#[tokio::test]
+async fn the_shortcut_hint_names_the_command_key_on_a_mac() -> Result<()> {
+    let mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 \
+               (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+    let session = Session::start_with(Device::Desktop, Settings::default().user_agent(mac)).await?;
+    let page = session.page();
+    session.open("/").await?;
+    let hint = page.locator("header kbd");
+    expect(hint.locator(".shortcut-apple svg"))
+        .to_be_visible()
+        .await?;
+    expect(hint.locator(".shortcut-other"))
+        .to_be_hidden()
+        .await?;
+    // The same on a page that is not the home page.
+    page.goto("/no-such-page", None).await?;
+    expect(page.locator("html[data-apple]"))
+        .to_have_count(1)
+        .await?;
+    session.close().await
+}
+
+// ---------------------------------------------------------------------------
+// Files
+
+/// The `Cache-Control` header that the site sends for `address`.
+async fn cache_control(page: &Page, address: &str) -> Result<String> {
+    page.evaluate(
+        "async address => (await fetch(address)).headers.get('cache-control') ?? ''",
+        Some(&address),
+    )
+    .await
+}
+
+/// The export writes these rules into the `_headers` file, and Cloudflare
+/// applies them (`src/server/headers.rs`).
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[tokio::test]
+async fn a_browser_may_keep_the_files_but_not_the_pages(#[case] device: Device) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    session.open("/").await?;
+
+    let stylesheet: String = page
+        .evaluate(
+            "() => new URL(document.querySelector('link#leptos').href).pathname",
+            None::<&()>,
+        )
+        .await?;
+    let policy = cache_control(page, &stylesheet).await?;
+    // A release build puts a hash into the name: `portfolio-v4.<hash>.css`.
+    if stylesheet.matches('.').count() > 1 {
+        assert!(policy.contains("immutable"), "{stylesheet}: {policy}");
+    } else {
+        assert_eq!(policy, "no-cache", "{stylesheet}");
+    }
+
+    let font = cache_control(page, "/fonts/barlow-latin-400-normal.woff2").await?;
+    assert!(font.contains("max-age=86400"), "a font: {font}");
+    let icon = cache_control(page, "/favicon.ico").await?;
+    assert!(icon.contains("max-age=86400"), "an icon: {icon}");
+
+    for address in ["/", "/pt"] {
+        let policy = cache_control(page, address).await?;
+        assert!(
+            !policy.contains("immutable") && !policy.contains("max-age=86400"),
+            "the page {address}: {policy}"
+        );
+    }
+    session.close().await
+}
+
+/// Only `/api/ask` runs code. Another address under `/api` is no file, and
+/// the endpoint takes no `GET`.
+#[rstest]
+#[case::desktop(Device::Desktop)]
+#[tokio::test]
+async fn the_ask_endpoint_refuses_what_the_panel_never_sends(#[case] device: Device) -> Result<()> {
+    let session = Session::start(device).await?;
+    let page = session.page();
+    session.open("/").await?;
+    let status = |method: &'static str, address: &'static str, body: Option<&'static str>| async move {
+        page.evaluate::<_, u16>(
+            "async ([method, address, body]) => (await fetch(address, { method, body })).status",
+            Some(&(method, address, body)),
+        )
+        .await
+    };
+    assert_eq!(status("GET", "/api/ask", None).await?, 405);
+    assert_eq!(status("POST", "/api/other", None).await?, 404);
+    assert_eq!(status("POST", "/api/ask", Some("not JSON")).await?, 400);
+    // A conversation with no question.
+    let empty = r#"{"turns":[],"locale":"en"}"#;
+    assert_eq!(status("POST", "/api/ask", Some(empty)).await?, 400);
     session.close().await
 }
 

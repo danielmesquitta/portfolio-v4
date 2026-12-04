@@ -4,7 +4,7 @@
 
 # npm version of tw-animate-css to download: "latest" or an exact version, such as 1.4.0.
 TW_ANIMATE_VERSION ?= latest
-TW_ANIMATE_FILE := style/tw-animate.css
+TW_ANIMATE_FILE := site/style/tw-animate.css
 
 .PHONY: help
 help: ## List the available targets
@@ -13,56 +13,132 @@ help: ## List the available targets
 # ---------------------------------------------------------------------------
 # Setup
 
+# worker-build compiles the Cloudflare Worker in worker/ to WebAssembly. Keep
+# its version the same as the `worker` crate in worker/Cargo.toml.
+WORKER_BUILD_VERSION := 0.9.0
+
 .PHONY: setup
-setup: ## Install the tools this project needs (WASM target, cargo-leptos, ui, cargo-llvm-cov)
+setup: ## Install the tools this project needs (WASM target, cargo-leptos, ui, cargo-llvm-cov, worker-build)
 	rustup target add wasm32-unknown-unknown
 	cargo install --locked cargo-leptos
 	cargo install --locked ui-cli
 	cargo install --locked cargo-llvm-cov
+	cargo install --locked worker-build@$(WORKER_BUILD_VERSION)
+
+# CI uses this target: it installs its other tools as prebuilt binaries.
+.PHONY: setup-worker
+setup-worker: ## Install only worker-build, the tool that compiles the Worker
+	cargo install --locked worker-build@$(WORKER_BUILD_VERSION)
 
 # ---------------------------------------------------------------------------
 # Run and build
 
+# The site crate is in site/, and its package name is portfolio-v4. cargo-leptos
+# finds it from the workspace root, so every `cargo leptos` command runs here.
+# A plain cargo command for the site names the package with $(SITE).
+SITE := --package portfolio-v4
+
 # Every cargo-leptos command passes --split. The overlays are a lazy function
-# (`overlay_views` in src/overlays/mod.rs), and --split moves their code out of
+# (`overlay_views` in site/src/overlays/mod.rs), and --split moves their code out of
 # the main WebAssembly file into a file of its own. A build without the flag
 # gives a page that never becomes interactive: its JS asks for a module that
 # only --split creates. cargo-leptos reads this setting from the command line
-# only, so it cannot live in Cargo.toml.
+# only, so it cannot live in site/Cargo.toml.
 SPLIT := --split
 
-# A release build is what a host runs. On top of --split:
-# - --precompress writes a .br and a .gz file next to each site file. The
-#   server sends those to a browser that accepts them, which makes the
-#   WebAssembly file about 3.5 times smaller on the wire.
+# A release build is what Cloudflare serves. On top of --split:
 # - LEPTOS_HASH_FILES=true puts a hash of the content into each file name in
 #   target/site/pkg, such as portfolio-v4.<hash>.wasm, and writes the hashes to
 #   target/release/hash.txt. A new build has new names, so a browser may keep
-#   these files for a year (src/server/http.rs). The server needs the same
-#   variable when it runs, and hash.txt next to its binary.
+#   these files for a year (site/src/server/headers.rs). The export needs the same
+#   variable, and hash.txt next to the binary, to link to those names.
+# - --precompress writes a .br and a .gz file next to each site file. Only
+#   `make size` reads them: Cloudflare compresses the files it serves itself,
+#   and the export tells it not to publish the copies.
 # Debug builds keep the plain names, so `make dev` reloads as usual.
 RELEASE_ENV := LEPTOS_HASH_FILES=true
 RELEASE_FLAGS := --release --precompress $(SPLIT)
 
+# cargo-leptos passes the settings of [package.metadata.leptos] in
+# site/Cargo.toml to the binary when it starts it. An export starts the binary by hand, so
+# these two repeat those settings.
+SITE_ENV := LEPTOS_OUTPUT_NAME=portfolio-v4 LEPTOS_SITE_ROOT=target/site
+
+# wrangler is Cloudflare's tool: it runs the site on this machine as Cloudflare
+# would, and it deploys. It is a Node program, so these targets need Node:
+# worker-dev, preview, e2e, e2e-release, and deploy. `make dev` uses Node when
+# the machine has it. Nothing else does. npx
+# downloads this exact version on the first run. The settings are in
+# worker/wrangler.toml, so every command runs in worker/. WRANGLER_SEND_METRICS
+# stops wrangler from sending usage data to Cloudflare, and from asking about it.
+WRANGLER_VERSION := 4.171.0
+WRANGLER := cd worker && WRANGLER_SEND_METRICS=false npx --yes wrangler@$(WRANGLER_VERSION)
+
+# `make dev` starts two programs, and Ctrl+C stops both:
+# - The dev server, at http://127.0.0.1:3000. It rebuilds the site when a file
+#   changes.
+# - The Ask AI Worker, at http://127.0.0.1:8787. The dev server passes each
+#   question of the chat on to it (site/src/server/ask.rs). Its lines in the
+#   terminal start with "[worker]".
+# worker/dev.sh starts the Worker next to the dev server and stops it after.
+# The Worker needs Node, the prompt, and its secrets in worker/.dev.vars (see
+# worker/.dev.vars.example). Without Node, only the dev server starts: the
+# chat answers that it is not connected, and the rest of the site works.
 .PHONY: dev
-dev: ## Start the dev server and rebuild when files change
-	cargo leptos watch $(SPLIT)
+dev: prompt ## Start the dev server and the Ask AI Worker, and rebuild when files change
+	WRANGLER_VERSION=$(WRANGLER_VERSION) worker/dev.sh cargo leptos watch $(SPLIT)
+
+# Only the Worker of `make dev`, for the case that the dev server runs in
+# another way, such as `make serve`.
+.PHONY: worker-dev
+worker-dev: prompt ## Start only the Ask AI Worker (needs Node)
+	$(WRANGLER) dev --port 8787
+
+# The rules and the knowledge of the Ask AI model, as one text file. The site
+# binary writes it: lib/ask/ holds the rules and reads the PDFs, and the site
+# adds its own text (site/src/server/prompt.rs). The build of the Worker copies
+# the file (worker/build.rs).
+.PHONY: prompt
+prompt: ## Write the Ask AI prompt to target/ask/prompt.txt
+	cargo run --quiet $(SITE) --no-default-features --features ssr -- prompt
 
 .PHONY: serve
-serve: ## Build once in debug mode and start the server
+serve: ## Build once in debug mode and start the dev server
 	cargo leptos serve $(SPLIT)
 
+# The site as Cloudflare serves it. cargo-leptos writes the WebAssembly, the
+# JS, the CSS, and the files of site/public/ to target/site. The export adds
+# the pages as HTML files (site/src/server/export.rs), and writes the Ask AI
+# prompt.
+# The pages hold the date of the build, and GA_MEASUREMENT_ID when it is set.
 .PHONY: build
-build: ## Build the release site into target/site and target/release
+build: ## Build the release site into target/site
 	$(RELEASE_ENV) cargo leptos build $(RELEASE_FLAGS)
+	$(RELEASE_ENV) $(SITE_ENV) target/release/portfolio-v4 export
 
-.PHONY: start
-start: ## Build in release mode and start the server
-	$(RELEASE_ENV) cargo leptos serve $(RELEASE_FLAGS)
+# The same for a debug build, which compiles faster. The browser tests of
+# `make e2e` use it.
+.PHONY: build-debug
+build-debug:
+	cargo leptos build $(SPLIT)
+	$(SITE_ENV) target/debug/portfolio-v4 export
+
+# wrangler builds the Worker itself before it starts (`[build]` in
+# worker/wrangler.toml).
+.PHONY: preview
+preview: build ## Build the release site and run it as Cloudflare would, at http://127.0.0.1:3000 (needs Node)
+	$(WRANGLER) dev --port 3000
+
+# Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the environment, or
+# a login with `npx wrangler login`. CI runs it on every push to main
+# (.github/workflows/ci.yml).
+.PHONY: deploy
+deploy: build ## Build the release site and publish it to Cloudflare (needs Node)
+	$(WRANGLER) deploy
 
 # The files a browser downloads before the page is interactive, with their size
-# on disk and their size on the wire (brotli). Run it after `make build` or
-# `make e2e-release`: only a release build writes the .br files.
+# on disk and their size after brotli compression. Run it after `make build`
+# or `make e2e-release`: only a release build writes the .br files.
 .PHONY: size
 size: ## Print the sizes of the built WebAssembly, JS, and CSS files
 	@ls target/site/pkg/*.br >/dev/null 2>&1 || { echo "error: no release build in target/site/pkg. Run 'make build' first." >&2; exit 1; }
@@ -74,9 +150,17 @@ size: ## Print the sizes of the built WebAssembly, JS, and CSS files
 # ---------------------------------------------------------------------------
 # Quality checks
 
+# `cargo leptos test` runs the tests of the site crate, once for each of its
+# two builds. The Ask AI rules are a crate of their own (lib/ask/). Its test
+# of the real model (`make ask-eval`) is marked as ignored, so it does not run.
+# Every feature of the ask crate: the rules that the Worker runs ("server"),
+# and the builder of the prompt ("prompt").
+ASK_FEATURES := server,prompt
+
 .PHONY: test
-test: ## Run the tests for the server and the browser builds
+test: ## Run the tests of the site (both builds) and of the Ask AI rules
 	cargo leptos test
+	cargo test --package ask --features $(ASK_FEATURES)
 
 .PHONY: fmt
 fmt: ## Format the Rust code
@@ -86,14 +170,18 @@ fmt: ## Format the Rust code
 fmt-check: ## Fail if the Rust code is not formatted
 	cargo fmt --all --check
 
-# The server and the browser builds compile different code (the "ssr" and
-# "hydrate" features), so clippy must check each one. The browser tests in e2e/
-# are a crate of their own, so clippy checks them too.
+# The two builds of the site compile different code (the "ssr" and "hydrate"
+# features), so clippy must check each one. The Ask AI rules, the Worker, and
+# the browser tests are crates of their own, so clippy checks them too. The
+# Worker only compiles to WebAssembly. Its build prints a warning that it uses
+# a placeholder prompt when `make prompt` did not run, which is fine here.
 .PHONY: lint
-lint: ## Run clippy on both builds and the browser tests, and treat warnings as errors
-	cargo clippy --all-targets --features ssr -- -D warnings
-	cargo clippy --lib --features hydrate --target wasm32-unknown-unknown -- -D warnings
-	cargo clippy -p e2e --all-targets -- -D warnings
+lint: ## Run clippy on every crate and build, and treat warnings as errors
+	cargo clippy $(SITE) --all-targets --features ssr -- -D warnings
+	cargo clippy $(SITE) --lib --features hydrate --target wasm32-unknown-unknown -- -D warnings
+	cargo clippy --package ask --all-targets --features $(ASK_FEATURES) -- -D warnings
+	cargo clippy --package site-worker --target wasm32-unknown-unknown -- -D warnings
+	cargo clippy --package e2e --all-targets -- -D warnings
 
 .PHONY: check
 check: fmt-check lint test ## Run every check: formatting, clippy, and tests
@@ -103,22 +191,27 @@ COVERAGE_MIN ?= 80
 
 # Coverage counts only the code that unit tests can run. This pattern names the
 # files it leaves out:
-# - src/main.rs, lib.rs, app.rs, and pages.rs: the server start and the pages.
-# - Everything in src/sections/, src/overlays/, and src/components/: Leptos view
-#   code. The browser tests in e2e/ check it.
-# - src/server/ask/eval.rs: test code that only `make ask-eval` runs.
-# Coverage counts all other code: src/logic/ and src/server/. Logic that
-# belongs to a view goes in src/logic/<view>/, with its tests, for example
-# src/logic/terminal/commands.rs.
-COVERAGE_IGNORE := /src/(main|lib|app|pages)\.rs$$|/src/(sections|overlays|components)/|/src/server/ask/eval\.rs$$
+# - main.rs, lib.rs, app.rs, and pages.rs of the site: the start of the binary
+#   and the pages. (It also leaves out lib/ask/src/lib.rs, which only holds
+#   types.)
+# - Everything in site/src/sections/, site/src/overlays/, and
+#   site/src/components/: Leptos view code. The browser tests in e2e/ check it.
+# - lib/ask/tests/: test code. Only `make ask-eval` runs its main test.
+# Coverage counts all other code: site/src/logic/, site/src/server/, and
+# lib/ask/src/. Logic that belongs to a view goes in site/src/logic/<view>/,
+# with its tests, for example site/src/logic/terminal/commands.rs. The Worker in
+# worker/ is not counted: it is the thin layer that talks to Cloudflare, and the
+# browser tests check it.
+COVERAGE_IGNORE := /src/(main|lib|app|pages)\.rs$$|/src/(sections|overlays|components)/|/lib/ask/tests/
 
-# Builds a report from the data of the last `make coverage` run.
-COVERAGE_REPORT := cargo llvm-cov report --ignore-filename-regex '$(COVERAGE_IGNORE)'
+# Builds a report from the data of the last `make coverage` run. It names both
+# packages: without them the report shows only the site crate.
+COVERAGE_REPORT := cargo llvm-cov report --package portfolio-v4 --package ask --ignore-filename-regex '$(COVERAGE_IGNORE)'
 
 # Test coverage: how much of the code the tests run. This target runs the same
-# two test runs as `make test` (the "ssr" and the "hydrate" builds) with
-# cargo-llvm-cov, and merges them into one report. A line counts as covered
-# when a test of either build runs it.
+# three test runs as `make test` (the "ssr" and the "hydrate" builds of the
+# site, and the Ask AI rules) with cargo-llvm-cov, and merges them into one
+# report. A line counts as covered when a test of any run runs it.
 # - It calls cargo, not `cargo leptos test`: cargo-llvm-cov must start the
 #   tests itself to collect the data.
 # - --no-report keeps the data of each run, so `report` can merge them.
@@ -130,6 +223,7 @@ coverage: ## Run the tests and report the line coverage (fails below COVERAGE_MI
 	cargo llvm-cov clean --workspace
 	cargo llvm-cov --no-report --package portfolio-v4 --no-default-features --features ssr
 	cargo llvm-cov --no-report --package portfolio-v4 --lib --no-default-features --features hydrate
+	cargo llvm-cov --no-report --package ask --features $(ASK_FEATURES)
 	$(COVERAGE_REPORT) --html
 	$(COVERAGE_REPORT) --fail-under-lines $(COVERAGE_MIN)
 
@@ -152,70 +246,52 @@ e2e-setup: ## Install the Chromium for the browser tests
 e2e-setup-deps: ## Install the Chromium and its system libraries (uses sudo)
 	cargo run -p e2e --bin install-browsers -- --with-deps
 
-# The two variables point the Ask AI chat at a stand-in for OpenAI that the
-# tests start (e2e/src/openai.rs), so a test run spends no money. They win over
-# the values in .env. The site server and the tests both read OPENAI_BASE_URL.
-E2E_ENV := OPENAI_API_KEY=e2e-test-key OPENAI_BASE_URL=http://127.0.0.1:4010/v1
-
-# cargo-leptos builds the site, starts the server, runs `end2end-cmd` from
-# Cargo.toml (`cargo test`) in e2e/, and stops the server.
+# The browser tests run against the exported site on `wrangler dev`: the same
+# files, the same Worker, and the same runtime as on Cloudflare. e2e/run.sh
+# starts it, runs `cargo test` in e2e/, and stops it. The script points the Ask
+# AI chat at a stand-in for OpenAI that the tests start (e2e/src/openai.rs), so
+# a test run spends no money.
 .PHONY: e2e
-e2e: ## Run the browser tests against a fresh build
-	$(E2E_ENV) cargo leptos end-to-end $(SPLIT)
+e2e: build-debug ## Run the browser tests against a fresh debug build (needs Node)
+	WRANGLER_VERSION=$(WRANGLER_VERSION) e2e/run.sh
 
 # The same tests against the release build: the size-optimized WebAssembly of
-# the `wasm-release` profile, after wasm-opt, with the compressed files and the
-# hashed file names of `make build`. This is the build a host runs, and CI
-# tests it. The build takes several minutes longer than `make e2e`.
+# the `wasm-release` profile, after wasm-opt, with the hashed file names of
+# `make build`. This is the build that Cloudflare serves, and CI tests it. The
+# build takes several minutes longer than `make e2e`.
 .PHONY: e2e-release
-e2e-release: ## Run the browser tests against a release build (CI runs this)
-	$(E2E_ENV) $(RELEASE_ENV) cargo leptos end-to-end $(RELEASE_FLAGS)
+e2e-release: build ## Run the browser tests against a release build (CI runs this, needs Node)
+	WRANGLER_VERSION=$(WRANGLER_VERSION) e2e/run.sh
 
 # Asks the real model about 30 test questions and checks each answer: it must
-# answer from the sources, and block what is not about Daniel. It needs
-# OPENAI_API_KEY in .env, and one run costs less than one US cent with
-# gpt-6-luna. Run it after a change to the rules, the sources, or the model.
+# answer from the sources, and block what is not about Daniel
+# (lib/ask/tests/eval.rs). It writes the prompt first, so the model gets the
+# text that the next build of the Worker holds. It needs OPENAI_API_KEY in
+# worker/.dev.vars, and one run costs less than one US cent with gpt-6-luna.
+# Run it after a change to the rules, the sources, or the model.
 .PHONY: ask-eval
-ask-eval: ## Check the answers of the real Ask AI model (needs OPENAI_API_KEY, costs money)
-	cargo test --features ssr --lib -- --ignored --nocapture ask::
-
-# ---------------------------------------------------------------------------
-# Redis (the shared store of the Ask AI limits)
-
-# compose.yaml describes a Redis for this machine. The server uses it when .env
-# has REDIS_URL=redis://127.0.0.1:6379 and an ASK_LIMIT_SECRET. Without
-# REDIS_URL the server counts in memory and needs no Redis.
-# The tests do not use it: each test of the Redis limiter starts a Redis
-# container of its own (src/server/ask/limit/redis.rs).
-# Set REDIS_PORT when port 6379 is taken.
-REDIS_PORT ?= 6379
-export REDIS_PORT
-
-.PHONY: redis-up
-redis-up: ## Start a local Redis at 127.0.0.1:6379 (needs Docker)
-	docker compose up --detach --wait redis
-
-.PHONY: redis-down
-redis-down: ## Stop the local Redis (its counts are gone)
-	docker compose down
+ask-eval: prompt ## Check the answers of the real Ask AI model (needs OPENAI_API_KEY, costs money)
+	cargo test --package ask --features $(ASK_FEATURES) --test eval -- --ignored --nocapture the_model_follows_the_rules
 
 # ---------------------------------------------------------------------------
 # Rust/UI components
 
 # Usage: make add NAME=card, or several at once: make add NAME="card dialog".
-# `ui add` copies the files without a final newline, so cargo fmt runs after it.
+# `ui` reads ui_config.toml and Cargo.toml from the folder where it runs, so it
+# runs in site/. It copies the files without a final newline, so cargo fmt runs
+# after it.
 .PHONY: add
 add: ## Add Rust/UI components (make add NAME="card dialog")
 	@if [ -z "$(NAME)" ]; then echo 'usage: make add NAME="card dialog"' >&2; exit 1; fi
-	ui add $(NAME)
-	cargo fmt
+	cd site && ui add $(NAME)
+	cargo fmt --all
 
 # The Rust/UI theme imports tw-animate-css. We keep a copy of its one CSS file in
-# style/, so the build needs no Node. This target replaces that copy with the file
+# site/style/, so the build needs no Node. This target replaces that copy with the file
 # from the npm registry, after it checks the package's sha512 checksum.
 # Needs curl, jq, openssl, and tar.
 .PHONY: update-tw-animate
-update-tw-animate: ## Update style/tw-animate.css (pin with TW_ANIMATE_VERSION=1.4.0)
+update-tw-animate: ## Update site/style/tw-animate.css (pin with TW_ANIMATE_VERSION=1.4.0)
 	@set -eu; \
 	tmp=$$(mktemp -d); \
 	trap 'rm -rf "$$tmp"' EXIT; \
@@ -240,7 +316,7 @@ update-tw-animate: ## Update style/tw-animate.css (pin with TW_ANIMATE_VERSION=1
 
 # The site serves its own font files, so a visit sends no request to a font
 # service. This target downloads the latin subset (English, Portuguese, and
-# Spanish) of each font from Fontsource into public/fonts/.
+# Spanish) of each font from Fontsource into site/public/fonts/.
 # Pin a release with FONTSOURCE_VERSION, for example FONTSOURCE_VERSION=5.2.5.
 FONTSOURCE_VERSION ?= latest
 FONT_FILES := \
@@ -252,13 +328,13 @@ FONT_FILES := \
 	jetbrains-mono:latin-500-normal
 
 .PHONY: update-fonts
-update-fonts: ## Download the font files into public/fonts/
+update-fonts: ## Download the font files into site/public/fonts/
 	@set -eu; \
-	mkdir -p public/fonts; \
+	mkdir -p site/public/fonts; \
 	for entry in $(FONT_FILES); do \
 		family=$${entry%%:*}; \
 		style=$${entry#*:}; \
-		out="public/fonts/$$family-$$style.woff2"; \
+		out="site/public/fonts/$$family-$$style.woff2"; \
 		curl -fsSL "https://cdn.jsdelivr.net/fontsource/fonts/$$family@$(FONTSOURCE_VERSION)/$$style.woff2" -o "$$out"; \
 		echo "saved $$out"; \
 	done

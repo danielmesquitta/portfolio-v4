@@ -1,4 +1,8 @@
 /target
 /penpot/
 /.agents/skills/*/evals/
-/.env
+# Cloudflare: the built Worker, the local state of `wrangler dev`, and the
+# secrets of the Worker on this machine.
+/worker/build/
+/worker/.wrangler/
+/worker/.dev.vars
