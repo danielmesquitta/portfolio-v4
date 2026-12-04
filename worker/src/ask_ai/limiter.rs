@@ -21,7 +21,7 @@ use worker::{
 
 use crate::{setting, within};
 
-/// The name of the Durable Object binding in `wrangler.toml`.
+/// The name of the Durable Object binding in `wrangler.jsonc`.
 const BINDING: &str = "ASK_LIMITER";
 
 /// The name of the one object that counts for the whole site.

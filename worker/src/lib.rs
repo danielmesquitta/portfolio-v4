@@ -2,7 +2,7 @@
 //!
 //! Cloudflare serves the pages and files of the site as static assets, with
 //! no code. This Worker runs only for the addresses under `/api`
-//! (`run_worker_first` in `wrangler.toml`). This file sends each address to
+//! (`run_worker_first` in `wrangler.jsonc`). This file sends each address to
 //! its endpoint, and each endpoint has a folder of its own:
 //!
 //! - `ask_ai/`: `POST /api/ask`, the Ask AI chat.
@@ -30,9 +30,9 @@ async fn fetch(request: Request, env: Env, _context: Context) -> Result<Response
 
 /// A variable or a secret of the Worker, or `None` when it is unset or empty.
 ///
-/// `wrangler.toml` lists the variables. The secrets are `OPENAI_API_KEY` and
-/// `ASK_LIMIT_SECRET`: `wrangler secret put` sets them for the deployed
-/// Worker, and `.dev.vars` on a developer machine.
+/// `wrangler.jsonc` lists the variables. The secrets are `OPENAI_API_KEY` and
+/// `ASK_LIMIT_SECRET`: Terraform sets them for the deployed Worker
+/// (`infra/`), and `.dev.vars` on a developer machine.
 pub(crate) fn setting(env: &Env, name: &str) -> Option<String> {
     let value = env.var(name).ok()?.to_string();
     let value = value.trim();

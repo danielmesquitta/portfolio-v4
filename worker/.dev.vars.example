@@ -1,8 +1,8 @@
 # Copy this file to .dev.vars and fill in the values.
 # .dev.vars is in .gitignore: never commit it. `wrangler dev` reads it
 # (`make dev`, `make preview`), and so does `make ask-eval`.
-# The deployed Worker does not use this file: set the same names with
-# `npx wrangler secret put <NAME>` in this folder.
+# The deployed Worker does not use this file: Terraform sets its secrets (see
+# "Hosting" in the README).
 
 # Key for the Ask AI chat. Create one at https://platform.openai.com/api-keys.
 # Empty, the chat answers that it is not connected.
@@ -13,7 +13,7 @@ OPENAI_API_KEY=
 # Create one with: openssl rand -hex 32
 ASK_LIMIT_SECRET=
 
-# These replace the values in wrangler.toml on your machine. Remove the "#" to
+# These replace the values in wrangler.jsonc on your machine. Remove the "#" to
 # use one.
 # OPENAI_MODEL=gpt-6-luna
 # OPENAI_REASONING_EFFORT=low

@@ -65,12 +65,13 @@ RELEASE_FLAGS := --release --precompress $(SPLIT)
 SITE_ENV := LEPTOS_OUTPUT_NAME=portfolio-v4 LEPTOS_SITE_ROOT=target/site
 
 # wrangler is Cloudflare's tool: it runs the site on this machine as Cloudflare
-# would, and it deploys. It is a Node program, so these targets need Node:
-# worker-dev, preview, e2e, e2e-release, and deploy. `make dev` uses Node when
-# the machine has it. Nothing else does. npx
-# downloads this exact version on the first run. The settings are in
-# worker/wrangler.toml, so every command runs in worker/. WRANGLER_SEND_METRICS
-# stops wrangler from sending usage data to Cloudflare, and from asking about it.
+# would, and it bundles the code of the Worker for a deploy. It is a Node
+# program, so these targets need Node: worker-dev, preview, e2e, e2e-release,
+# bundle, and deploy. `make dev` uses Node when the machine has it. Nothing
+# else does. npx downloads this exact version on the first run. The settings
+# are in worker/wrangler.jsonc, so every command runs in worker/.
+# WRANGLER_SEND_METRICS stops wrangler from sending usage data to Cloudflare,
+# and from asking about it.
 WRANGLER_VERSION := 4.171.0
 WRANGLER := cd worker && WRANGLER_SEND_METRICS=false npx --yes wrangler@$(WRANGLER_VERSION)
 
@@ -123,18 +124,43 @@ build-debug:
 	cargo leptos build $(SPLIT)
 	$(SITE_ENV) target/debug/portfolio-v4 export
 
-# wrangler builds the Worker itself before it starts (`[build]` in
-# worker/wrangler.toml).
+# wrangler builds the Worker itself before it starts (`build` in
+# worker/wrangler.jsonc).
 .PHONY: preview
 preview: build ## Build the release site and run it as Cloudflare would, at http://127.0.0.1:3000 (needs Node)
 	$(WRANGLER) dev --port 3000
 
-# Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the environment, or
-# a login with `npx wrangler login`. CI runs it on every push to main
+# What a deploy uploads, in target/deploy. Terraform uploads every file of a
+# folder, so each folder holds only what Cloudflare must get.
+# - worker/: the code of the Worker, as wrangler would upload it. --dry-run
+#   builds and bundles the Worker and sends nothing. The name of the
+#   WebAssembly file starts with a hash of its content, so the folder is
+#   removed first: an old file must not stay next to the new one.
+# - assets/: the files of target/site, without the files that .assetsignore
+#   names (the .br and .gz copies), and without the two files that only
+#   configure Cloudflare.
+.PHONY: bundle
+bundle: ## Write the files that a deploy uploads to target/deploy (needs Node, after `make build`)
+	rm -rf target/deploy
+	$(WRANGLER) deploy --dry-run --outdir ../target/deploy/worker
+	rsync --archive \
+		--exclude-from=target/site/.assetsignore --exclude=/.assetsignore --exclude=/_headers \
+		target/site/ target/deploy/assets/
+
+# Terraform publishes the site: infra/site holds the Worker, its code, its
+# files, and its secrets (see "Hosting" in the README). infra/tf.sh runs
+# Terraform with the credentials of infra/.env, or with the ones that CI sets.
+# Terraform shows what it would change and asks before it does it. CI sets
+# TF_APPLY_FLAGS=-auto-approve, because nobody can answer there
 # (.github/workflows/ci.yml).
+#
+# The build puts GA_MEASUREMENT_ID into the pages. CI sets it. On a developer
+# machine this target reads it from infra/.env, so both publish the same pages.
+TF_APPLY_FLAGS ?=
 .PHONY: deploy
-deploy: build ## Build the release site and publish it to Cloudflare (needs Node)
-	$(WRANGLER) deploy
+deploy: export GA_MEASUREMENT_ID ?= $(shell sed -n 's/^GA_MEASUREMENT_ID=//p' infra/.env 2>/dev/null)
+deploy: build bundle ## Build the release site and publish it to Cloudflare (needs Node and Terraform)
+	infra/tf.sh site apply $(TF_APPLY_FLAGS)
 
 # The files a browser downloads before the page is interactive, with their size
 # on disk and their size after brotli compression. Run it after `make build`
@@ -145,6 +171,30 @@ size: ## Print the sizes of the built WebAssembly, JS, and CSS files
 	@printf '%-76s %10s %10s\n' 'file' 'bytes' 'brotli'
 	@for file in target/site/pkg/*.wasm target/site/pkg/*.js target/site/pkg/*.css; do \
 		printf '%-76s %10s %10s\n' "$${file#target/site/pkg/}" "$$(wc -c < "$$file")" "$$(wc -c < "$$file.br")"; \
+	done
+
+# ---------------------------------------------------------------------------
+# Infrastructure
+
+# infra/account is the setup that a deploy needs: the token of CI, the GitHub
+# secrets and variables, and one secret of the Worker. Run these two by hand,
+# after a change in that folder. They need infra/.env (see infra/.env.example)
+# and a login of the GitHub CLI (`gh auth login`).
+.PHONY: infra-plan
+infra-plan: ## Show what `make infra-apply` would change (needs Terraform)
+	infra/tf.sh account plan
+
+.PHONY: infra-apply
+infra-apply: ## Apply the account setup in infra/account (needs Terraform)
+	infra/tf.sh account apply
+
+# Needs no credentials: -backend=false keeps Terraform away from the state.
+.PHONY: infra-check
+infra-check: ## Check the format and the validity of the Terraform files (needs Terraform)
+	terraform fmt -check -recursive infra
+	@for root in account site; do \
+		terraform -chdir=infra/$$root init -backend=false -input=false >/dev/null || exit 1; \
+		terraform -chdir=infra/$$root validate || exit 1; \
 	done
 
 # ---------------------------------------------------------------------------
