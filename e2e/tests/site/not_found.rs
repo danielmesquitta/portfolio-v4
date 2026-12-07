@@ -632,10 +632,13 @@ const TAP_AREA_END: f64 = 6.0;
 /// The tap areas of the page names in the terminal of the "not found" page,
 /// on a phone. A tap area is an invisible `::after` box around the text of
 /// its link.
+///
+/// Call it once the terminal stops moving (`page_terminal_is_open`). The boxes
+/// are read one after the other, so a box read during the rise at page load
+/// would be out of line with the next one.
 async fn page_link_tap_areas(page: &Page) -> Result<Vec<Rect>> {
     let links = page.locator("section.page-window ul a").all().await?;
-    let mut areas = Vec::with_capacity(links.len());
-    for link in links {
+    for link in &links {
         // The insets that `TAP_AREA_SIDE` and `TAP_AREA_END` describe.
         for (edge, inset) in [
             ("top", "-6px"),
@@ -647,7 +650,11 @@ async fn page_link_tap_areas(page: &Page) -> Result<Vec<Rect>> {
                 .to_have_css_pseudo(edge, inset, "after")
                 .await?;
         }
-        areas.push(Rect::of(&link).await?.grown(TAP_AREA_SIDE, TAP_AREA_END));
+    }
+    // The boxes last, and close together in time.
+    let mut areas = Vec::with_capacity(links.len());
+    for link in &links {
+        areas.push(Rect::of(link).await?.grown(TAP_AREA_SIDE, TAP_AREA_END));
     }
     Ok(areas)
 }
@@ -663,7 +670,7 @@ async fn the_404_terminal_on_a_phone_wraps_its_links_into_rows_that_do_not_overl
     let session = Session::start(Device::Phone).await?;
     let page = session.page();
     session.open(path).await?;
-    expect(page_terminal(page)).to_be_visible().await?;
+    page_terminal_is_open(page).await?;
     let areas = page_link_tap_areas(page).await?;
     assert_eq!(areas.len(), 6, "the list has six page names");
 
