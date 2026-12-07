@@ -5,14 +5,22 @@
 //! starts its own [`Session`]:
 //! a Playwright driver, a Chromium, and one page with the settings of a [`Device`].
 //!
+//! The tests read the page only through Playwright: locators, assertions, and
+//! boxes ([`rect`]). They run no JavaScript of their own in the page.
+//!
 //! The [`openai`] module is a local stand-in for the `OpenAI` API, so the Ask AI
 //! test spends no money.
 
 pub mod openai;
+pub mod rect;
+pub mod ui;
 
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use playwright_rs::{Browser, BrowserContextOptions, Page, Playwright, Result, Viewport, expect};
+use playwright_rs::{
+    APIRequestContext, APIRequestContextOptions, Browser, BrowserContextOptions, Cookie, Page,
+    Playwright, Result, Viewport, WaitUntil, expect,
+};
 
 /// Address of the site when `BASE_URL` is not set. It matches `SITE_PORT` in
 /// `e2e/run.sh`.
@@ -212,6 +220,39 @@ impl Session {
             .await
     }
 
+    /// Waits until the page has loaded no file for half a second, so the fonts
+    /// are in and the text has its final width.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the page keeps loading files for 30 seconds.
+    pub async fn wait_for_fonts(&self) -> Result<()> {
+        self.page
+            .wait_for_load_state(Some(WaitUntil::NetworkIdle))
+            .await
+    }
+
+    /// Stores a cookie for the site in the browser, as the site itself would.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the browser does not take the cookie.
+    pub async fn set_cookie(&self, name: &str, value: &str) -> Result<()> {
+        let cookie = Cookie::new(name, value).url(format!("{}/", base_url()));
+        self.page.context()?.add_cookies(&[cookie]).await
+    }
+
+    /// A client that sends HTTP requests to the site without a page, for
+    /// checks of headers and status codes. Paths are relative to the site.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the Playwright driver cannot make the client.
+    pub async fn request(&self) -> Result<APIRequestContext> {
+        let options = APIRequestContextOptions::default().base_url(base_url());
+        self.playwright.request().new_context(options).await
+    }
+
     /// Closes the browser and stops the Playwright driver.
     ///
     /// # Errors
@@ -222,7 +263,52 @@ impl Session {
     }
 }
 
-/// The address of the site under test: `BASE_URL`, or the site on this machine.
-fn base_url() -> String {
+/// The address of the site under test, with no `/` at the end: `BASE_URL`, or
+/// the site on this machine.
+pub fn base_url() -> String {
     std::env::var("BASE_URL").unwrap_or_else(|_| DEFAULT_BASE_URL.to_owned())
+}
+
+/// The year in UTC at `time`, such as 2026.
+///
+/// # Panics
+///
+/// Panics when `time` is before 1970.
+pub fn utc_year(time: SystemTime) -> u64 {
+    const SECONDS_PER_DAY: u64 = 86_400;
+    let mut days = time
+        .duration_since(UNIX_EPOCH)
+        .expect("the time is after 1970")
+        .as_secs()
+        / SECONDS_PER_DAY;
+    let mut year = 1970;
+    loop {
+        let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+        let length = if leap { 366 } else { 365 };
+        if days < length {
+            return year;
+        }
+        days -= length;
+        year += 1;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn year_at(seconds: u64) -> u64 {
+        utc_year(UNIX_EPOCH + Duration::from_secs(seconds))
+    }
+
+    #[test]
+    fn the_year_changes_at_midnight_utc_on_new_years_day() {
+        assert_eq!(year_at(0), 1970);
+        // 2000-12-31T23:59:59Z and 2001-01-01T00:00:00Z: 2000 is a leap year.
+        assert_eq!(year_at(978_307_199), 2000);
+        assert_eq!(year_at(978_307_200), 2001);
+        // 2100-01-01T00:00:00Z, after 2096, the last leap year of the century.
+        assert_eq!(year_at(4_102_444_800), 2100);
+        assert_eq!(year_at(4_102_444_799), 2099);
+    }
 }

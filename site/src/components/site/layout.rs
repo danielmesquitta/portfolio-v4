@@ -140,7 +140,9 @@ pub(crate) fn Lines(#[prop(into)] text: Signal<String>) -> impl IntoView {
                 view! {
                     <span class="line">
                         <span class="line-inner" style=format!("--i: {index}")>
-                            {move || line(index)}
+                            // Inline, so its box is as wide as the text. The
+                            // browser tests use it to check that a line fits.
+                            <span>{move || line(index)}</span>
                         </span>
                     </span>
                     // The boxes are blocks, so this space never shows. It keeps
