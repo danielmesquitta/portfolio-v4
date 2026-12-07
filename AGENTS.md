@@ -17,6 +17,31 @@
   enforces 80% line coverage across `site/src/logic/`, `site/src/server/`, and `lib/ask/src/`,
   and excludes view files (`sections/`, `overlays/`, `components/`) and `worker/`.
 
+## Where to change things
+
+| To change | Edit |
+| --------- | ---- |
+| Any text, in any language | `site/locales/en.json`, `site/locales/pt.json`, `site/locales/es.json` |
+| Links, images, posts, courses, technology names | `site/src/logic/data.rs` |
+| Colors, fonts, type sizes, motion | `site/style/tailwind.css` |
+| One section of the page | `site/src/sections/` |
+| The overlays (⌘K menu, terminal, Ask AI, phone menu) | `site/src/overlays/` |
+| The rules of the Ask AI chat, and its two PDFs | `lib/ask/src/prompt.rs`, `lib/ask/knowledge/` |
+| What the Ask AI chat knows from the website | `site/src/server/prompt.rs` |
+| The Ask AI limits, and the request to the model | `lib/ask/src/limit.rs`, `lib/ask/src/openai.rs` |
+| A new address under `/api` | a new folder in `worker/src/`, and a new arm in `worker/src/lib.rs` |
+| The Worker settings, local and on Cloudflare | `worker/wrangler.jsonc` |
+| The setup on Cloudflare and GitHub | `infra/` |
+
+## Addresses
+- `/`: English. `BOOT_SCRIPT` sends a browser that prefers Portuguese or Spanish to `/pt` or
+  `/es`, and a visitor who picked a language before (a cookie) back to it. Without
+  JavaScript the visitor stays on English. `make dev` also redirects on the server.
+- `/en`: English, always. The language switch links here, so it works without JavaScript.
+- `/pt`, `/es`: Portuguese and Spanish.
+- `/api/ask`: the Ask AI Worker, the only address that runs code.
+- Anything else: the 404 page, in the language of the `/pt` or `/es` prefix if there is one.
+
 ## Build and test commands
 - Use `Makefile` targets instead of raw `cargo` or `cargo leptos` commands (`make help`
   lists all targets):
@@ -61,5 +86,7 @@
 - Run `make size` after `make build` if a change may grow the WASM, JS, or CSS bundle.
 
 ## Reference docs
-- Architecture, settings, Ask AI, and hosting: `README.md`
+- Stack, layout, and Ask AI: `README.md`
+- Hosting, deploys, and Terraform: `infra/README.md`
+- Settings: `worker/.dev.vars.example` and `infra/.env.example`
 - Penpot boards, tokens, browser differences, Rust/UI overrides, and motion: `design/README.md`

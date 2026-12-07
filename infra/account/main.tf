@@ -62,7 +62,7 @@ provider "github" {
 # The state bucket
 
 # Terraform cannot create the bucket that holds its own state, so the bucket
-# exists before the first run (see "Hosting" in the README). This block makes
+# exists before the first run (see infra/README.md). This block makes
 # Terraform take it over. The name is the same as in the two `backend` blocks.
 import {
   to = cloudflare_r2_bucket.state

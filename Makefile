@@ -148,7 +148,7 @@ bundle: ## Write the files that a deploy uploads to target/deploy (needs Node, a
 		target/site/ target/deploy/assets/
 
 # Terraform publishes the site: infra/site holds the Worker, its code, its
-# files, and its secrets (see "Hosting" in the README). infra/tf.sh runs
+# files, and its secrets (see infra/README.md). infra/tf.sh runs
 # Terraform with the credentials of infra/.env, or with the ones that CI sets.
 # Terraform shows what it would change and asks before it does it. CI sets
 # TF_APPLY_FLAGS=-auto-approve, because nobody can answer there

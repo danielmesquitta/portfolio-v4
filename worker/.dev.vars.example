@@ -2,7 +2,7 @@
 # .dev.vars is in .gitignore: never commit it. `wrangler dev` reads it
 # (`make dev`, `make preview`), and so does `make ask-eval`.
 # The deployed Worker does not use this file: Terraform sets its secrets (see
-# "Hosting" in the README).
+# infra/README.md).
 
 # Key for the Ask AI chat. Create one at https://platform.openai.com/api-keys.
 # Empty, the chat answers that it is not connected.
