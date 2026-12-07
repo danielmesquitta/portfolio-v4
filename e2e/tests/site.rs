@@ -327,12 +327,25 @@ async fn page_terminal_box(page: &Page) -> Result<[f64; 4]> {
 }
 
 /// Waits until the open animation of the terminal of the "not found" page has
-/// ended, so that the window has its final size.
+/// ended, so that the window has its final size. It also waits for the
+/// animation of the box around the window: on page load that box rises 12 px
+/// into place, and the window moves with it.
 async fn page_terminal_is_open(page: &Page) -> Result<()> {
     expect(page_terminal(page)).to_be_visible().await?;
     expect(page_terminal(page))
         .to_have_css("scale", "none")
-        .await
+        .await?;
+    // Only the animations of the box itself. With `subtree`, an animation
+    // that never ends inside the window would make this wait forever.
+    page.evaluate::<(), ()>(
+        "() => Promise.all(
+            document.querySelector('section.page-window').parentElement
+                .getAnimations()
+                .map((animation) => animation.finished),
+        ).then(() => {})",
+        None,
+    )
+    .await
 }
 
 #[rstest]
