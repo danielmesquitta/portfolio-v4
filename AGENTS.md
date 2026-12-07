@@ -86,7 +86,7 @@
 - Run `make size` after `make build` if a change may grow the WASM, JS, or CSS bundle.
 
 ## Reference docs
-- Stack, layout, and Ask AI: `README.md`
+- Stack and layout: `README.md`
 - Hosting, deploys, and Terraform: `infra/README.md`
 - Settings: `worker/.dev.vars.example` and `infra/.env.example`
 - Penpot boards, tokens, browser differences, Rust/UI overrides, and motion: `design/README.md`

@@ -51,43 +51,6 @@ infra/     the setup on Cloudflare and GitHub (Terraform)
 design/    notes on the Penpot file
 ```
 
-## Ask AI
-
-**How it works.** The chat panel sends the conversation to `POST /api/ask`. The Worker calls
-an OpenAI model and streams the answer back. The build writes the model's prompt to
-`target/ask/prompt.txt`, and the Worker keeps a copy of it. So the Worker reads no PDF when
-it answers, and a change to a source reaches the chat with the next deploy.
-
-**What it knows.** The prompt holds the rules and three sources. When two sources disagree,
-the model follows the one that comes first:
-
-1. **LinkedIn:** `lib/ask/knowledge/linkedin.pdf`. To update it, open the LinkedIn profile,
-   click **More** → **Save to PDF**, and replace the file.
-2. **Resume:** `lib/ask/knowledge/resume.pdf`. To update it, replace the file. The Resume
-   button opens another copy (`RESUME_URL` in `site/src/logic/data.rs`), so update that one
-   too. `make check` fails when the build cannot read the new file.
-3. **Website:** the English text in `site/locales/en.json` and the facts in
-   `site/src/logic/data.rs`.
-
-**What it answers.** Only questions about Daniel's work and background. For any other
-question the model returns `OFF_TOPIC`, and the chat shows a fixed sentence. The rules are
-in `lib/ask/src/prompt.rs`.
-
-**Limits.** A visitor may ask 20 questions in 10 minutes, and the whole site 300 a day
-(`lib/ask/src/limit.rs`). A visitor is one IPv4 address or one IPv6 /64 network. One Durable
-Object (`worker/src/ask_ai/limiter.rs`) keeps the count for every visitor. If it does not
-answer within 1 second, the chat says it is not available, and the question does not reach
-OpenAI. Cloudflare's free plan also limits the Worker to 100,000 requests a day and 10 ms of
-CPU time per request. Only `/api/ask` counts toward those limits.
-
-**Privacy.** The Worker does not store or log any question, and it asks OpenAI not to store
-it (`store: false`). The Durable Object holds no IP address. It holds a hash of it, made with
-`ASK_LIMIT_SECRET`, and removes it after 10 minutes.
-
-**Checking the model.** `make check` and `make e2e` never call OpenAI. `make ask-eval` asks
-the real model the questions in `lib/ask/tests/eval.rs` and checks each answer. It costs
-money. Run it after you change the rules, the sources, or the model.
-
 ## Tests
 
 ```sh
