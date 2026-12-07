@@ -273,8 +273,7 @@ jobs:
           terraform_wrapper: false
 
       # `make deploy` builds the release site, writes the pages, and runs
-      # `terraform apply` in infra/site. The build puts GA_MEASUREMENT_ID into
-      # the pages; without it they load no analytics.
+      # `terraform apply` in infra/site.
       # - The two CLOUDFLARE_* values let Terraform publish the Worker.
       # - The two AWS_* values open the bucket that holds the Terraform state.
       #   They are the same token in the form that the bucket takes.
@@ -284,7 +283,6 @@ jobs:
       - name: Build and deploy
         run: make deploy
         env:
-          GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           AWS_ACCESS_KEY_ID: ${{ secrets.TF_STATE_ACCESS_KEY_ID }}

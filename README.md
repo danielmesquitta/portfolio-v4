@@ -178,7 +178,6 @@ The build of the site reads these from the environment:
 
 | Variable            | Effect                                                          |
 | ------------------- | --------------------------------------------------------------- |
-| `GA_MEASUREMENT_ID` | Turns on Google Analytics with this id (`G-…`). Unset, the pages load no analytics. The build writes it into the pages, so set it for `make build` or `make deploy`. |
 | `LEPTOS_HASH_FILES` | `true` for a release build. See "Load speed". The `make` targets set it. |
 | `ASK_WORKER_URL`    | Where the dev server of `make dev` sends the Ask AI questions. Default: `http://127.0.0.1:8787`, where `make dev` starts the Worker. |
 
@@ -275,8 +274,10 @@ file is most of the download. These parts keep the wait short:
 - **Smaller images.** Each work card image has a 760 px and a 1140 px copy next to the
   1520 px file, and the browser picks one (`site/src/logic/cards/srcset.rs`). A new work image
   needs both copies, and a test fails without them.
-- **Analytics last.** The Google Analytics code loads after the page, when the browser is
-  idle (`analytics` in `site/src/app.rs`).
+- **No analytics code in the build.** Cloudflare Web Analytics counts the visits. It is set
+  up in the Cloudflare dashboard with automatic setup, so Cloudflare adds its script to each
+  page of `danielmesquitta.com` as the page passes through. The `workers.dev` address gets no
+  script and is not counted.
 
 Two rules follow from this:
 

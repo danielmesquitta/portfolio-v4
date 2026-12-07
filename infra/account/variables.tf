@@ -1,4 +1,4 @@
-# infra/tf.sh sets the first three from infra/.env.
+# infra/tf.sh sets the first two from infra/.env.
 
 variable "account_id" {
   description = "The id of the Cloudflare account."
@@ -9,12 +9,6 @@ variable "openai_api_key" {
   description = "The key of the Ask AI chat on the deployed site."
   type        = string
   sensitive   = true
-}
-
-variable "ga_measurement_id" {
-  description = "The Google Analytics id (G-...). Empty means no analytics."
-  type        = string
-  default     = ""
 }
 
 variable "github_owner" {
