@@ -161,13 +161,3 @@ resource "github_actions_variable" "cloudflare_deploy" {
   variable_name = "CLOUDFLARE_DEPLOY"
   value         = tostring(var.ci_deploy_enabled)
 }
-
-# The build puts this id into the pages. GitHub refuses an empty variable, so
-# without an id the variable does not exist.
-resource "github_actions_variable" "ga_measurement_id" {
-  count = var.ga_measurement_id == "" ? 0 : 1
-
-  repository    = var.github_repository
-  variable_name = "GA_MEASUREMENT_ID"
-  value         = var.ga_measurement_id
-}

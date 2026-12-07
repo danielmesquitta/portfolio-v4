@@ -30,6 +30,13 @@ bucket, but it cannot create tokens or write GitHub secrets.
 production. Terraform reads only plain JSON, so it removes the comment lines first. Keep each
 comment in that file on its own line.
 
+## Analytics
+
+Cloudflare Web Analytics counts the visits, so the build has no analytics code. It is set up
+in the Cloudflare dashboard with automatic setup: Cloudflare adds its script to each page of
+`danielmesquitta.com` as the page passes through. The `workers.dev` address gets no script
+and is not counted.
+
 ## The state
 
 Terraform records what it created in a state file. The state holds secrets in plain text

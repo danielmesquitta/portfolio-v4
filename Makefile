@@ -111,7 +111,7 @@ serve: ## Build once in debug mode and start the dev server
 # JS, the CSS, and the files of site/public/ to target/site. The export adds
 # the pages as HTML files (site/src/server/export.rs), and writes the Ask AI
 # prompt.
-# The pages hold the date of the build, and GA_MEASUREMENT_ID when it is set.
+# The pages hold the date of the build.
 .PHONY: build
 build: ## Build the release site into target/site
 	$(RELEASE_ENV) cargo leptos build $(RELEASE_FLAGS)
@@ -153,12 +153,8 @@ bundle: ## Write the files that a deploy uploads to target/deploy (needs Node, a
 # Terraform shows what it would change and asks before it does it. CI sets
 # TF_APPLY_FLAGS=-auto-approve, because nobody can answer there
 # (.github/workflows/ci.yml).
-#
-# The build puts GA_MEASUREMENT_ID into the pages. CI sets it. On a developer
-# machine this target reads it from infra/.env, so both publish the same pages.
 TF_APPLY_FLAGS ?=
 .PHONY: deploy
-deploy: export GA_MEASUREMENT_ID ?= $(shell sed -n 's/^GA_MEASUREMENT_ID=//p' infra/.env 2>/dev/null)
 deploy: build bundle ## Build the release site and publish it to Cloudflare (needs Node and Terraform)
 	infra/tf.sh site apply $(TF_APPLY_FLAGS)
 

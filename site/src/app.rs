@@ -37,7 +37,6 @@ pub fn shell(options: LeptosOptions) -> impl IntoView {
                 <AutoReload options=options.clone() />
                 <HydrationScripts options />
                 <MetaTags />
-                {analytics()}
             </head>
             <body>
                 <App />
@@ -72,35 +71,6 @@ if(language!=='en')location.replace('/'+language+location.search+location.hash);
 return;\
 }\
 })();";
-
-/// The Google Analytics script, when `GA_MEASUREMENT_ID` is set at build time
-/// (`make build`).
-///
-/// Without the variable the page loads no analytics, so local runs stay out of
-/// the statistics. The id must look like `G-XXXXXXX`, because it is written
-/// into a script.
-///
-/// The script records the page view at once, in a list. It fetches Google's
-/// own code only after the page has loaded and the browser is idle, so that
-/// download does not compete with the files of the page. Google's code then
-/// reads the list. A visitor who leaves before that is not counted.
-fn analytics() -> Option<impl IntoView> {
-    let id = std::env::var("GA_MEASUREMENT_ID").ok()?;
-    let valid =
-        id.starts_with("G-") && id.len() > 2 && id[2..].chars().all(|c| c.is_ascii_alphanumeric());
-    if !valid {
-        return None;
-    }
-    // A browser without `requestIdleCallback` uses a timer in its place.
-    // The 3 s limit starts the download on a page that is never idle.
-    let script = format!(
-        "window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag('config','{id}');\
-         addEventListener('load',function(){{(window.requestIdleCallback||function(run){{setTimeout(run,1);}})(function(){{\
-         var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id={id}';document.head.appendChild(s);\
-         }},{{timeout:3000}});}});"
-    );
-    Some(view! { <script inner_html=script></script> })
-}
 
 /// The root component: translations and the route table.
 ///

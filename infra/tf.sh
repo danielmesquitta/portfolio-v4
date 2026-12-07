@@ -55,7 +55,6 @@ fi
 # Only the account setup writes to GitHub and needs these values.
 if [[ $root == account ]]; then
   export TF_VAR_openai_api_key=${OPENAI_API_KEY:?set OPENAI_API_KEY (see infra/.env.example)}
-  export TF_VAR_ga_measurement_id=${GA_MEASUREMENT_ID:-}
   if [[ -z "${GITHUB_TOKEN:-}" ]]; then
     GITHUB_TOKEN=$(gh auth token)
     export GITHUB_TOKEN
