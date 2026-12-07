@@ -9,7 +9,7 @@ use leptos_use::{UseElementSizeReturn, use_document, use_element_size, use_event
 use tw_merge::tw_merge;
 
 use super::icon::{Icon, IconName};
-use super::layout::ActiveSection;
+use super::layout::{ActiveSection, section_link_rel};
 use super::modal::{Overlay, use_overlay};
 use crate::components::ui::kbd::Kbd;
 use crate::i18n::{Locale, t, t_string, use_i18n};
@@ -144,6 +144,7 @@ fn NavLink(id: &'static str, children: Children) -> impl IntoView {
         <li>
             <a
                 href=move || section_href(i18n.get_locale(), id)
+                rel=section_link_rel()
                 data-nav=id
                 aria-current=move || is_active().then_some("location")
                 class=move || {
@@ -225,6 +226,7 @@ pub(crate) fn NavPill() -> impl IntoView {
             >
                 <a
                     href=move || section_href(i18n.get_locale(), "top")
+                    rel=section_link_rel()
                     class="tap-area type-label-lg"
                 >
                     "danielmesquitta"

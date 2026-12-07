@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use crate::components::site::icon::{Icon, IconName};
 use crate::components::site::modal::{Modal, Overlay, use_overlay};
+use crate::components::site::terminal_window::PageTerminal;
 use crate::components::ui::kbd::Kbd;
 use crate::components::ui::separator::Separator;
 use crate::i18n::{t, t_string, use_i18n};
@@ -184,6 +185,8 @@ pub(crate) fn QuickMenu() -> impl IntoView {
     let i18n = use_i18n();
     let overlay = use_overlay();
     let UseClipboardReturn { copy, .. } = use_clipboard();
+    // Read here, not in `run`: a click handler has no context.
+    let page_terminal = use_context::<PageTerminal>();
 
     let query = RwSignal::new(String::new());
     let active = RwSignal::new(0_usize);
@@ -229,7 +232,14 @@ pub(crate) fn QuickMenu() -> impl IntoView {
             // Runs inside a click or key press, so browsers allow the new tab.
             let _ = window().open_with_url_and_target(RESUME_URL, "_blank");
         }
-        Action::OpenTerminal => overlay.open(Overlay::Terminal),
+        // A page with a terminal of its own shows that one again.
+        Action::OpenTerminal => match page_terminal {
+            Some(terminal) => {
+                overlay.close();
+                terminal.reopen();
+            }
+            None => overlay.open(Overlay::Terminal),
+        },
         Action::AskAi => overlay.open(Overlay::AskAi),
         Action::SwitchTo(locale) => {
             overlay.close();

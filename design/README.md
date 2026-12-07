@@ -13,7 +13,7 @@ site without Penpot running.
 | -------------- | ----------------------------------------------------------------- |
 | `Foundations`  | Colors, the font pairing, type, spacing, radius, and the 1440 and 390 grids. |
 | `Components`   | The component sheets (base Rust/UI, site, and phone) and `Work media`. |
-| `Desktop 1440` | The `Home` board, the overlays, the 404 page, and `Motion notes`. |
+| `Desktop 1440` | The `Home` board, the overlays, the 404 page (with the terminal open, and closed), and `Motion notes`. |
 | `Phone 390`    | The same at 390 wide, plus Portuguese and Spanish check boards.   |
 
 The file shows the site in English at 1440×900 and 390×844, with every animation finished.
@@ -47,7 +47,9 @@ The navigation pill is at the top of a desktop window and at the bottom of a pho
 thumb reaches it. On a phone it also holds the Ask AI button, so nothing floats over the text.
 
 Every tap target on a phone is at least 44 px tall. A small text link gets there with the
-`tap-area` utility, which makes the tap area larger than the text.
+`tap-area` utility, which makes the tap area larger than the text. The one exception is the
+list of page names in the terminal of the 404 page: its rows are 34 px apart, so each name has
+a tap area 34 px tall.
 
 ## Sections and components
 
@@ -63,12 +65,12 @@ Every tap target on a phone is at least 44 px tall. A small text link gets there
 | Writing                | `site/src/sections/writing.rs`              | `PostCard`, carousel controls, `SearchBar` (`PostSearch`) |
 | Contact, Footer        | `site/src/sections/contact.rs`              | `Lines`, `EmailAddress`, `LangSwitch`        |
 | Quick menu             | `site/src/overlays/quick_menu.rs`           | `Modal`, Rust/UI `Kbd`, `Separator`          |
-| Terminal               | `site/src/overlays/terminal.rs`             | `Modal`, Rust/UI `Separator`                 |
+| Terminal               | `site/src/overlays/terminal.rs`             | `Modal`, the window parts in `site/src/components/site/terminal_window.rs`, Rust/UI `Separator` |
 | Ask AI                 | `site/src/overlays/ask_ai.rs`, `site/src/logic/ask.rs`, `site/src/server/ask.rs` | `Modal`, Rust/UI `Separator`                 |
 | Ask AI button (desktop) | `site/src/overlays/ask_ai.rs` (`AskAiButton`) | `Icon`                                    |
 | Phone menu             | `site/src/overlays/phone_menu.rs`           | `Modal`, `LangSwitch`                        |
 | Page progress line     | `site/src/pages.rs` (`HomePage`)            | CSS only (`.scroll-progress`)                |
-| 404 page               | `site/src/pages.rs` (`NotFoundPage`)        | `button_class`                               |
+| 404 page               | `site/src/pages.rs` (`NotFoundPage`), `site/src/sections/lost_request.rs` (`LostRequest`, the terminal), `site/src/logic/not_found/` | `GridLines`, `Lines`, `button_class`, the window parts in `site/src/components/site/terminal_window.rs`, Rust/UI `Separator` |
 
 The icons are Lucide icons, inlined in `site/src/components/site/icon.rs`.
 
@@ -94,6 +96,11 @@ browser shows, not the value in the code:
   for the same reason: the Sword Health approach text, and the Writing intro in Spanish.
 - **Shortcut hint.** The file shows ⌘K. The site shows Ctrl K outside Apple devices.
 - **Ask AI.** The board shows a sample conversation.
+- **404 page.** The terminal on the board shows the sample address `/projects`. The site
+  prints the address that the visitor opened. The board shows the terminal before the
+  visitor types: the lines that a command prints (`help`, `ls`, `cd nowhere`) are on no
+  board. They use the two line styles of the board. The grey `cd work` is the hint of the
+  empty command line, and names the Work page in the language of the page.
 
 After these, positions agree with the browser within about 2 px.
 
@@ -158,6 +165,7 @@ tokens `--motion-fast` (150 ms), `--motion` (500 ms), `--motion-slow` (900 ms), 
 | Hero headline lines rise from a mask   | `Lines` in `layout.rs`, `.intro-lines` in CSS             |
 | Tagline, buttons, chart, Ask AI button rise in order | `.intro` with `--i` in CSS                  |
 | Hero bars and their numbers            | `.bar-grow` and `.css-count` in CSS                       |
+| 404 page: the headline, text, buttons, terminal, and grid lines enter like the hero | `.intro-lines`, `.intro`, and `.intro-grid` in `NotFoundContent` in `pages.rs` |
 
 **Scroll.** An element with `use:reveal` (`site/src/components/site/reveal.rs`) gets
 `data-reveal="in"` the first time it enters the window, and plays once. The class says how:
@@ -193,10 +201,16 @@ not animate. Without JavaScript the attribute is never set, so nothing hides.
 | Copy button in Contact shows "Email address copied" for 2 s | `EmailAddress` in `contact.rs` |
 | The search bar in Writing opens LinkedIn's search for Daniel's posts in a new tab. A hint line under it says to search by keyword | `PostSearch` in `writing.rs`, `linkedin_search_url` in `site/src/logic/writing/search.rs`, address in `site/src/logic/data.rs` |
 | The round Send and Search buttons are disabled while their field is empty (`Send button` and `Search button` in Penpot, at half opacity) | `ROUND_SUBMIT` in `button.rs`, `Composer` in `ask_ai.rs`, `PostSearch` in `writing.rs` |
+| 404 page: the terminal prints the address that the visitor opened, once the page is interactive | `FirstLines` in `site/src/sections/lost_request.rs`, `typed_path` in `site/src/logic/not_found/typed_path.rs` |
+| 404 page: a link to a section (in the terminal, the navigation pill, or the phone menu) loads the home page, and the browser scrolls to that section | `section_link_rel` in `layout.rs` |
+| 404 page: the terminal takes commands. A page name, or `cd` and a page name, opens that section, and the command stays in the command line while the page loads; `ls`, `cat reason.txt`, `help`, and `clear` print or remove lines | `Session::submit` in `lost_request.rs`, `run` in `site/src/logic/not_found/commands.rs` |
+| 404 page, desktop: the command line has the keyboard focus when the page loads. The terminal floats above the page with no dark layer: the title bar drags it, and the edges and corners resize it | `LostRequest` in `lost_request.rs`, `Host::Page` in `terminal_window.rs`, `Anchor::TopLeft` in `site/src/logic/terminal/window.rs` |
+| 404 page, desktop: the close button and `exit` hide the terminal with the fade of an overlay. "Open terminal" shows it again from its first lines, place, and size: a button that shows only while the terminal is closed (board `404 page / Terminal closed`), or the item of the quick menu | `.page-window` in CSS, `PageTerminal` in `terminal_window.rs`, `NotFoundContent` in `pages.rs`, `QuickMenu` in `quick_menu.rs` |
+| 404 page, phone: the terminal is a block of the page and cannot move or close. `exit` starts it again from its first lines | `Host::Page` in `terminal_window.rs`, `Session::submit` in `lost_request.rs` |
 | Ask AI: messages rise in, thinking dots pulse | `.msg-in` and `.dots` in CSS                       |
 | Terminal: new lines fade in            | `.line-in` in CSS                                         |
-| Terminal: the title bar drags the window | `Drag` in `site/src/logic/terminal/window.rs`, `TitleBar` in `site/src/overlays/terminal.rs`, `offset` on `Modal` |
-| Terminal: the edges and corners resize the window, and a grip marks the bottom-right corner | `Resize` in `site/src/logic/terminal/window.rs`, `ResizeHandles` and `grip` in `site/src/overlays/terminal.rs` |
+| Terminal: the title bar drags the window | `Drag` in `site/src/logic/terminal/window.rs`, `TitleBar` in `site/src/components/site/terminal_window.rs`, `offset` on `Modal` |
+| Terminal: the edges and corners resize the window, and a grip marks the bottom-right corner | `Resize` in `site/src/logic/terminal/window.rs`, `ResizeHandles` and `grip` in `site/src/components/site/terminal_window.rs` |
 
 ## Content gaps
 

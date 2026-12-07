@@ -3,6 +3,7 @@
 use crate::components::site::icon::IconName;
 use crate::i18n::{Locale, td_string};
 use crate::logic::locale;
+use crate::logic::text::fold;
 
 /// What an item does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -87,23 +88,6 @@ pub(crate) fn items(locale: Locale) -> Vec<Item> {
         items.push(act(Action::SwitchTo(target), IconName::Globe, label));
     }
     items
-}
-
-/// Lowercases text and drops accents, so "educacao" finds "Educação".
-fn fold(text: &str) -> String {
-    text.chars()
-        .flat_map(char::to_lowercase)
-        .map(|c| match c {
-            'á' | 'à' | 'â' | 'ã' | 'ä' => 'a',
-            'é' | 'è' | 'ê' | 'ë' => 'e',
-            'í' | 'ì' | 'î' | 'ï' => 'i',
-            'ó' | 'ò' | 'ô' | 'õ' | 'ö' => 'o',
-            'ú' | 'ù' | 'û' | 'ü' => 'u',
-            'ç' => 'c',
-            'ñ' => 'n',
-            other => other,
-        })
-        .collect()
 }
 
 /// The items whose label contains `query`, in their original order.

@@ -198,7 +198,11 @@
     "built_with": "Feito com Rust, Leptos e Axum."
   },
   "not_found": {
-    "text": "Esta página não existe.",
+    "headline": "Nada\naqui.",
+    "text": "O endereço que você abriu não existe neste site. Escolha uma página da lista.",
+    "error": "cd: página não encontrada",
+    "reason": "O link é antigo, ou o endereço tem um erro de digitação.",
+    "help_page": "página",
     "home": "Ir para a página inicial"
   },
   "quick_menu": {

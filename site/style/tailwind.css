@@ -489,8 +489,10 @@ html[data-apple] .shortcut-other {
     animation-delay: calc(var(--i, 0) * var(--stagger));
   }
   /* The hero is in view at load, so its grid lines draw with the intro and
-     not with the scroll reveal. */
-  #top .grid-line {
+     not with the scroll reveal. So are the lines of the "not found" page
+     (`intro-grid`). */
+  #top .grid-line,
+  .intro-grid .grid-line {
     animation: draw-y var(--motion-slow) var(--ease-out-quart) backwards;
     animation-delay: calc(var(--i, 0) * var(--stagger));
   }
@@ -692,6 +694,26 @@ html[data-apple] .shortcut-other {
     }
     dialog.overlay:not([open])::backdrop {
       opacity: 0;
+    }
+  }
+
+  /* --- The terminal of the "not found" page, desktop only: it leaves and
+     comes back as an overlay does. `display` waits for the end of the fade.
+     A browser without `allow-discrete` hides and shows the window at once. */
+  @media (width >= 64rem) {
+    .page-window {
+      transition:
+        opacity 150ms ease-out,
+        scale 150ms ease-out,
+        display 150ms allow-discrete;
+      @starting-style {
+        opacity: 0;
+        scale: 0.98;
+      }
+    }
+    .page-window[data-closed] {
+      opacity: 0;
+      scale: 0.98;
     }
   }
 

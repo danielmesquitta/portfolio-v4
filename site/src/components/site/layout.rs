@@ -23,6 +23,20 @@ pub(crate) enum Ground {
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ActiveSection(pub(crate) RwSignal<Option<&'static str>>);
 
+/// The `rel` attribute of a link to a section of the home page, such as
+/// `/#work`. Call it while the component is built, not in an event handler.
+///
+/// On the home page the link needs none: the router scrolls to the section.
+/// On another page the router would put the home page in place of that page
+/// and not scroll to the section. `external` tells the router to leave the
+/// link alone. The browser then loads the home page, and scrolls.
+pub(crate) fn section_link_rel() -> Option<&'static str> {
+    use_context::<ActiveSection>().is_none().then_some(EXTERNAL)
+}
+
+/// The `rel` value of a link that the router must not handle.
+pub(crate) const EXTERNAL: &str = "external";
+
 /// One full-width section of the home page.
 ///
 /// `class` styles the inner column. It merges with the default padding and gap,
