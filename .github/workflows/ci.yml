@@ -6,7 +6,7 @@
 # A fifth job deploys the site to Cloudflare when the four checks pass on main.
 # It is off until the repository variable CLOUDFLARE_DEPLOY is "true".
 # Terraform writes that variable and the secrets of the job (infra/account/,
-# and "Hosting" in the README).
+# and infra/README.md).
 
 name: CI
 

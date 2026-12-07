@@ -139,7 +139,7 @@ resource "cloudflare_worker_version" "site" {
   bindings = concat(
     # The store that counts the Ask AI questions. Its class exists on
     # Cloudflare since the first deploy, so no `migrations` block is here (see
-    # "Hosting" in the README).
+    # infra/README.md).
     [for binding in local.wrangler.durable_objects.bindings : {
       type       = "durable_object_namespace"
       name       = binding.name

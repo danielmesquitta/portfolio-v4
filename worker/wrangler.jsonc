@@ -44,8 +44,8 @@
 
   // Cloudflare needs one entry for each change to the Durable Object classes.
   // The free plan only has classes with SQLite storage. Only wrangler reads
-  // this list. On Cloudflare the change "v1" is already applied: see "Hosting"
-  // in the README for what a new change needs.
+  // this list. On Cloudflare the change "v1" is already applied: see
+  // infra/README.md for what a new change needs.
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AskLimiter"] }],
 
   // Settings that are not secret. The secrets are OPENAI_API_KEY and
