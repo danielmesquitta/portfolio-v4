@@ -198,7 +198,11 @@
     "built_with": "Built with Rust, Leptos, and Axum."
   },
   "not_found": {
-    "text": "This page does not exist.",
+    "headline": "No such\npage.",
+    "text": "The address you opened is not on this site. Pick a page from the list.",
+    "error": "cd: no such page",
+    "reason": "The link is old, or the address has a typo.",
+    "help_page": "page",
     "home": "Go to the home page"
   },
   "quick_menu": {

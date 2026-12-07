@@ -5,13 +5,16 @@ use leptos::prelude::*;
 
 use crate::components::site::button::{ButtonSize, ButtonVariant, button_class};
 use crate::components::site::icon::{Icon, IconName};
+use crate::components::site::layout::section_link_rel;
 use crate::components::site::modal::{Modal, Overlay, use_overlay};
 use crate::components::site::nav::{LangLabel, LangSwitch};
 use crate::i18n::{t, t_string, use_i18n};
 use crate::logic::data::RESUME_URL;
 use crate::logic::locale::section_href;
 
-/// A big section link. It closes the menu, then the router scrolls to the section.
+/// A big section link. It closes the menu. Then the router scrolls to the
+/// section, or the browser loads the home page at that section (see
+/// `section_link_rel`).
 #[component]
 fn MenuLink(id: &'static str, children: Children) -> impl IntoView {
     let i18n = use_i18n();
@@ -20,6 +23,7 @@ fn MenuLink(id: &'static str, children: Children) -> impl IntoView {
         <li>
             <a
                 href=move || section_href(i18n.get_locale(), id)
+                rel=section_link_rel()
                 on:click=move |_| overlay.close()
                 class="type-heading"
             >
@@ -78,6 +82,7 @@ pub(crate) fn PhoneMenu() -> impl IntoView {
                     <div class="flex h-14 shrink-0 items-center justify-between rounded-full border bg-card pr-1.5 pl-6">
                         <a
                             href=move || section_href(i18n.get_locale(), "top")
+                            rel=section_link_rel()
                             on:click=move |_| overlay.close()
                             class="tap-area type-label-lg"
                         >

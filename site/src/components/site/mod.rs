@@ -8,3 +8,4 @@ pub(crate) mod layout;
 pub(crate) mod modal;
 pub(crate) mod nav;
 pub(crate) mod reveal;
+pub(crate) mod terminal_window;

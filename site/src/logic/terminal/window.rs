@@ -3,7 +3,7 @@
 /// One drag of the window: from the press on the title bar to the release.
 ///
 /// Every pair is (x, y) in pixels. An offset is the distance of the window
-/// from the center of the viewport.
+/// from where the layout puts it (see [`Anchor`]).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Drag {
     /// The pointer that started the drag. Other pointers do not move the window.
@@ -111,8 +111,23 @@ impl Handle {
     }
 }
 
-/// The size of the window and its offset from the center of the viewport.
-/// Both are (x, y) in pixels.
+/// The point of the window that the page layout holds in place. It decides how
+/// far a resize must move the window so that the side across from the handle
+/// stays where it is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Anchor {
+    /// The browser keeps the window in the center of the viewport, as it does
+    /// for a `<dialog>`. A new size alone moves both sides by half of the
+    /// change.
+    Center,
+    /// The layout holds the top-left corner, as it does for a positioned box.
+    /// A new size alone moves only the right and the bottom side.
+    TopLeft,
+}
+
+/// The size of the window and its offset from where the layout puts it: the
+/// center of the viewport, or the first place of its top-left corner (see
+/// [`Anchor`]). Both are (x, y) in pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Placement {
     pub(crate) size: (f64, f64),
@@ -136,14 +151,16 @@ pub(crate) struct Resize {
     pub(crate) window: (f64, f64, f64, f64),
     /// The (width, height) of the page area.
     pub(crate) viewport: (f64, f64),
+    /// The point of the window that the layout holds in place.
+    pub(crate) anchor: Anchor,
 }
 
 impl Resize {
     /// The size and the offset of the window when the pointer is at `pointer`.
     ///
-    /// Only the sides of the handle move. The browser keeps the window in the
-    /// center, so a new size alone would move both sides by half of the
-    /// change. The offset moves by the same half, and the other side stays.
+    /// Only the sides of the handle move. A new size alone would also move
+    /// other sides: which ones depends on the anchor. The offset moves the
+    /// window back, so the side across from the handle stays.
     pub(crate) fn at(&self, pointer: (f64, f64)) -> Placement {
         let (left, top, right, bottom) = self.window;
         let (new_left, new_right) = stretch(
@@ -160,12 +177,16 @@ impl Resize {
             self.viewport.1,
             MIN_SIZE.1,
         );
+        let moved = match self.anchor {
+            Anchor::Center => (
+                (new_left - left + new_right - right) / 2.0,
+                (new_top - top + new_bottom - bottom) / 2.0,
+            ),
+            Anchor::TopLeft => (new_left - left, new_top - top),
+        };
         Placement {
             size: (new_right - new_left, new_bottom - new_top),
-            offset: (
-                self.origin.0 + (new_left - left + new_right - right) / 2.0,
-                self.origin.1 + (new_top - top + new_bottom - bottom) / 2.0,
-            ),
+            offset: (self.origin.0 + moved.0, self.origin.1 + moved.1),
         }
     }
 }
@@ -252,6 +273,7 @@ mod tests {
             origin: (0.0, 0.0),
             window: (320.0, 190.0, 1120.0, 710.0),
             viewport: (1440.0, 900.0),
+            anchor: Anchor::Center,
         }
     }
 
@@ -313,9 +335,59 @@ mod tests {
             origin: (50.0, 0.0),
             window: (320.0, 190.0, 1220.0, 710.0),
             viewport: (1440.0, 900.0),
+            anchor: Anchor::Center,
         };
         let placement = resize.at((700.0, 760.0));
         assert_eq!(window_box(placement), (320.0, 190.0, 1220.0, 760.0));
+    }
+
+    /// A press at (1000, 500) on `handle` of a 640×556 window that the layout
+    /// puts at (720, 156) in a 1440×900 viewport, as on the "not found" page.
+    fn resize_from_top_left(handle: Handle) -> Resize {
+        Resize {
+            pointer_id: 1,
+            handle,
+            pointer: (1000.0, 500.0),
+            origin: (0.0, 0.0),
+            window: (720.0, 156.0, 1360.0, 712.0),
+            viewport: (1440.0, 900.0),
+            anchor: Anchor::TopLeft,
+        }
+    }
+
+    /// The box of the window, (left, top, right, bottom), that `placement`
+    /// gives to a window with its first place at (720, 156).
+    fn anchored_box(placement: Placement) -> (f64, f64, f64, f64) {
+        let left = 720.0 + placement.offset.0;
+        let top = 156.0 + placement.offset.1;
+        (left, top, left + placement.size.0, top + placement.size.1)
+    }
+
+    #[test]
+    fn a_window_held_by_its_corner_keeps_its_place_when_the_right_or_bottom_moves() {
+        let placement = resize_from_top_left(Handle::BottomRight).at((1050.0, 540.0));
+        assert_eq!(placement.offset, (0.0, 0.0));
+        assert_eq!(anchored_box(placement), (720.0, 156.0, 1410.0, 752.0));
+    }
+
+    #[test]
+    fn a_window_held_by_its_corner_moves_by_the_whole_change_of_the_left_or_top() {
+        let placement = resize_from_top_left(Handle::TopLeft).at((900.0, 450.0));
+        assert_eq!(placement.offset, (-100.0, -50.0));
+        assert_eq!(anchored_box(placement), (620.0, 106.0, 1360.0, 712.0));
+    }
+
+    #[test]
+    fn a_second_resize_of_a_window_held_by_its_corner_starts_from_the_first() {
+        // The window is already 100 px to the left of its first place.
+        let resize = Resize {
+            origin: (-100.0, 0.0),
+            window: (620.0, 156.0, 1260.0, 712.0),
+            ..resize_from_top_left(Handle::Left)
+        };
+        let placement = resize.at((1040.0, 500.0));
+        assert_eq!(placement.offset, (-60.0, 0.0));
+        assert_eq!(placement.size, (600.0, 556.0));
     }
 
     #[test]
@@ -327,6 +399,7 @@ mod tests {
             origin: (0.0, 0.0),
             window: (20.0, 20.0, 340.0, 220.0),
             viewport: (360.0, 240.0),
+            anchor: Anchor::Center,
         };
         assert_eq!(resize.at((0.0, 0.0)).size, (320.0, 200.0));
     }
